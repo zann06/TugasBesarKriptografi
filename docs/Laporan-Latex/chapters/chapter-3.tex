@@ -1,0 +1,372 @@
+\newpage
+\chapter{METODOLOGI PENELITIAN} \label{Bab III}
+
+\section{Analisis Permasalahan}
+\label{sec:analisis}
+
+\textbf{Fungsi $F$ tanpa rotasi berbasis kunci.} Fungsi $F$ Blowfish standar hanya memakai penjumlahan modulo $2^{32}$ dan XOR atas keluaran \textit{S-Box}, tanpa operasi pergeseran atau rotasi, sehingga difusinya bergantung sepenuhnya pada isi \textit{S-Box}. Penelitian terdahulu menunjukkan bahwa mengubah fungsi $F$ belum tentu memperbaiki difusi (Subbab \ref{ssec:tp-modifikasi}). Rotasi yang besarnya mengikuti sub-kunci ronde adalah modifikasi sederhana yang tetap dapat dibalik, tetapi dampaknya terhadap difusi belum diketahui dan harus diukur. Modifikasi ini juga menambah biaya, karena ekspansi kunci memerlukan 521 enkripsi blok, atau $521 \times 16 = 8.336$ pemanggilan $F$.
+
+\textbf{LSB berurutan dan dua kunci terpisah.} Penyisipan LSB berurutan menghasilkan PSNR tinggi, tetapi PSNR hanya mengukur besar perubahan piksel, bukan keteraturan polanya. Jika posisi penyisipan diacak dengan kunci tersendiri, pengguna harus mengelola dua rahasia.
+
+\textbf{Mode ECB dan kunci pendek.} Pada mode ECB, 64 byte karakter \texttt{A} menghasilkan 9 blok \textit{ciphertext} yang hanya terdiri atas 2 pola berbeda, sehingga struktur \textit{plaintext} bocor \cite{nist80038a}. Program juga menerima kunci 1--56 byte, sedangkan Blowfish dirancang mulai 32 bit \cite{schneier1994}. Kedua hal ini sengaja dipertahankan sebagai batasan masalah, sehingga hanya dijawab secara tidak langsung: panjang kunci divalidasi dan lapisan steganografi menyembunyikan keberadaan \textit{ciphertext}.
+
+Dari analisis tersebut, kebutuhan fungsional rancangan dirangkum pada Tabel \ref{tab:kebutuhan}.
+
+\begingroup
+\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\baselinestretch}{1.15}\selectfont
+\begin{longtable}{|>{\RaggedRight\arraybackslash}p{1.0cm}|>{\RaggedRight\arraybackslash}p{6.2cm}|>{\RaggedRight\arraybackslash}p{1.6cm}|}
+    \caption{Kebutuhan Fungsional dan Rumusan Masalah}
+    \label{tab:kebutuhan}\\
+    \hline
+    \textbf{Kode} & \textbf{Kebutuhan Fungsional} & \textbf{Rumusan} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{Kode} & \textbf{Kebutuhan Fungsional} & \textbf{Rumusan} \\ \hline
+    \endhead
+    KF1 & Rotasi bit pada fungsi $F$ dengan besar yang diambil dari sub-kunci ronde & RM1 \\ \hline
+    KF2 & Dekripsi tetap benar tanpa fungsi invers tambahan (reversibilitas) & RM1 \\ \hline
+    KF3 & Satu kunci untuk enkripsi dan penurunan \textit{seed} posisi sisip & RM2 \\ \hline
+    KF4 & Posisi penyisipan acak, tidak berurutan, tanpa pengulangan & RM2 \\ \hline
+    KF5 & Pengukuran \textit{Avalanche Effect} pada banyak kunci dan blok, waktu proses, MSE, dan PSNR & RM3 \\ \hline
+\end{longtable}
+\endgroup
+
+\section{Rancangan Algoritma}
+\label{sec:rancangan-algoritma}
+Rancangan terdiri atas dua lapisan yang dikendalikan satu kunci: enkripsi dengan \textit{Modified Blowfish}, lalu penyisipan \textit{ciphertext} ke posisi subpiksel acak. Arsitekturnya ditunjukkan pada Gambar \ref{fig:arsitektur}. Kotak biru adalah bagian yang berbeda dari rangkaian standar, dan kunci yang sama mengalir ke cipher maupun ke SHA-256.
+
+\begin{figure}[!htbp]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        box/.style={rectangle, draw, rounded corners=2pt, minimum height=0.8cm,
+                    minimum width=2.4cm, align=center, font=\scriptsize, fill=gray!8},
+        keybox/.style={rectangle, draw, thick, rounded corners=2pt, minimum height=0.8cm,
+                    minimum width=2.4cm, align=center, font=\scriptsize, fill=orange!15},
+        modbox/.style={rectangle, draw, thick, rounded corners=2pt, minimum height=0.8cm,
+                    minimum width=2.4cm, align=center, font=\scriptsize, fill=blue!12},
+        arr/.style={-{Stealth[length=2mm]}, thick, font=\scriptsize}
+    ]
+    % Baris kunci
+    \node[keybox] (key) at (6,2.2) {Kunci rahasia};
+    \node[modbox] (sha) at (9,2.2) {SHA-256\\(\textit{seed})};
+    % Lapis 1: enkripsi
+    \node[box]    (pt)  at (0,0)  {Pesan teks\\UTF-8};
+    \node[modbox] (pad) at (3,0)  {\textit{Padding}\\PKCS\#7};
+    \node[modbox] (enc) at (6,0)  {\textit{Modified}\\\textit{Blowfish}};
+    \node[box]    (pay) at (9,0)  {\textit{Header} 32-bit\\$+$ \textit{ciphertext}};
+    % Lapis 2: penyisipan
+    \node[modbox] (rand) at (9,-2.4) {Indeks acak\\Fisher--Yates};
+    \node[box]    (cover) at (6,-2.4) {Citra\\penampung};
+    \node[box]    (stego) at (3,-2.4) {Citra\\stego};
+    \draw[arr] (pt) -- (pad);
+    \draw[arr] (pad) -- (enc);
+    \draw[arr] (enc) -- (pay);
+    \draw[arr] (pay) -- (rand);
+    \draw[arr] (rand) -- (cover);
+    \draw[arr] (cover) -- (stego);
+    \draw[arr] (key) -- (sha);
+    \draw[arr, dashed] (key) -- (enc) node[midway, right] {kunci enkripsi};
+    \draw[arr] (sha.east) -- ++(0.9,0) |- (rand.east);
+    \end{tikzpicture}}
+    \caption{Arsitektur sistem dua lapisan dengan satu kunci}
+    \label{fig:arsitektur}
+    {\footnotesize Sumber: Penulis}
+\end{figure}
+
+\subsection{Modifikasi Fungsi Ronde \texorpdfstring{$F$}{F}}
+Hasil $F$ standar (\ref{eq:blowfish-f}) diputar melingkar ke kiri sebanyak lima bit terbawah sub-kunci ronde, seperti pada \ref{eq:modified-f}. Nilai $r_i$ berbeda tiap ronde karena $P_i$ bergantung pada kunci, dan bila $r_i = 0$ hasil $F$ tidak berubah. Alur satu ronde ditunjukkan pada Gambar \ref{fig:flow-ronde}.
+
+Rotasi tidak membuang bit, sehingga struktur Feistel tetap dapat dibalik. Pada dekripsi, ronde yang memproses $P_i$ memakai $P_{i-2}$ untuk menentukan rotasi, yaitu sub-kunci yang sama dengan saat enkripsi. Modifikasi juga berlaku selama ekspansi kunci, sehingga \textit{P-array} dan \textit{S-Box} kedua varian berbeda meskipun kuncinya sama. Karena itu, perbandingan pada Bab \ref{Bab IV} mengukur efek gabungan modifikasi pada ronde dan ekspansi kunci, bukan efek rotasi saja.
+
+\begin{figure}[!htbp]
+    \centering
+    \begin{tikzpicture}[node distance=0.4cm]
+        \node[io] (in) {Masukan: $L$, $R$, $P_i$};
+        \node[proc, below=of in] (a) {$L \leftarrow L \oplus P_i$};
+        \node[proc, below=of a] (b) {Pecah $L$ menjadi empat byte $a, b, c, d$};
+        \node[proc, below=of b] (c) {Ambil $S_1[a]$, $S_2[b]$, $S_3[c]$, $S_4[d]$};
+        \node[proc, below=of c] (d) {$T = \big(((S_1+S_2) \bmod 2^{32}) \oplus S_3\big) + S_4 \bmod 2^{32}$};
+        \node[modp, below=of d] (e) {$r = P_i \,\&\, \texttt{0x1F}$ \\ $F = \operatorname{ROTL}_{32}(T, r)$};
+        \node[proc, below=of e] (f) {$R \leftarrow R \oplus F$};
+        \node[proc, below=of f] (g) {Tukar $L$ dan $R$};
+        \node[io, below=of g] (out) {Keluaran: $L$, $R$ ke ronde berikutnya};
+        \foreach \x/\y in {in/a, a/b, b/c, c/d, d/e, e/f, f/g, g/out} \draw[fa] (\x) -- (\y);
+    \end{tikzpicture}
+    \caption{Diagram alir satu ronde \textit{Modified Blowfish}}
+    \label{fig:flow-ronde}
+    {\footnotesize Sumber: Penulis}
+\end{figure}
+
+\subsection{Alur Enkripsi dan Penyisipan}
+Kunci dikodekan UTF-8 lalu di-\textit{hash} dengan SHA-256 menjadi \textit{seed} $s$ (Subbab \ref{ssec:lsb}), yang menentukan urutan indeks subpiksel. Yang disisipkan adalah \textit{header} 32 bit berisi panjang \textit{ciphertext} $L$ dalam byte, diikuti bit-bit \textit{ciphertext}. Alurnya ditunjukkan pada Gambar \ref{fig:flow-sisip}. Dua pemeriksaan menghentikan proses sebelum ada data yang ditulis: panjang kunci dan kapasitas citra.
+
+\begin{figure}[!htbp]
+    \centering
+    \begin{tikzpicture}[node distance=0.38cm]
+        \node[term] (s) {Mulai};
+        \node[io, below=of s] (in) {Masukan: pesan, kunci $K$, citra penampung};
+        \node[dec, below=of in] (d1) {Panjang $K$ 1--56 byte?};
+        \node[err, right=1.0cm of d1] (e1) {Galat: kunci tidak valid};
+        \node[proc, below=of d1] (p1) {\textit{Padding} PKCS\#7 dan ekspansi kunci};
+        \node[modp, below=of p1] (p2) {Enkripsi tiap blok 8 byte dengan \textit{Modified Blowfish}};
+        \node[proc, below=of p2] (p3) {\textit{Payload} = \textit{header} 32 bit $\|$ \textit{ciphertext}};
+        \node[dec, below=of p3] (d2) {$32 + 8L \leq 3MN$?};
+        \node[err, right=1.0cm of d2] (e2) {Galat: kapasitas tidak cukup};
+        \node[modp, below=of d2] (p4) {$s = \mathrm{SHA256}(K)$; bangkitkan indeks acak};
+        \node[proc, below=of p4] (p5) {Ganti LSB subpiksel untuk tiap bit \textit{payload}};
+        \node[io, below=of p5] (out) {Keluaran: citra stego};
+        \node[term, below=of out] (e) {Selesai};
+        \foreach \x/\y in {s/in, in/d1, p1/p2, p2/p3, p3/d2, p4/p5, p5/out, out/e} \draw[fa] (\x) -- (\y);
+        \draw[fa] (d1) -- (p1) node[midway, right, font=\scriptsize] {Ya};
+        \draw[fa] (d1) -- (e1) node[midway, above, font=\scriptsize] {Tidak};
+        \draw[fa] (d2) -- (p4) node[midway, right, font=\scriptsize] {Ya};
+        \draw[fa] (d2) -- (e2) node[midway, above, font=\scriptsize] {Tidak};
+    \end{tikzpicture}
+    \caption{Diagram alir enkripsi dan penyisipan (pengirim)}
+    \label{fig:flow-sisip}
+    {\footnotesize Sumber: Penulis}
+\end{figure}
+
+\subsection{Alur Ekstraksi dan Dekripsi}
+Penerima membangkitkan urutan indeks yang sama dari kunci, membaca \textit{header} untuk mengetahui $L$, lalu membaca $8L$ bit berikutnya (Gambar \ref{fig:flow-ekstrak}). Kunci yang salah menghasilkan urutan indeks yang berbeda, sehingga \textit{header} terbaca sebagai nilai acak dan ditolak oleh pemeriksaan panjang. Penolakan juga dapat terjadi pada validasi \textit{padding} setelah dekripsi. Varian cipher tidak disimpan di dalam citra, sehingga program mencoba Modified lebih dulu, lalu Standar.
+
+\begin{figure}[!htbp]
+    \centering
+    \begin{tikzpicture}[node distance=0.38cm]
+        \node[term] (s) {Mulai};
+        \node[io, below=of s] (in) {Masukan: citra stego, kunci $K$};
+        \node[modp, below=of in] (p1) {$s = \mathrm{SHA256}(K)$; bangkitkan indeks acak};
+        \node[proc, below=of p1] (p2) {Baca 32 bit \textit{header} menjadi panjang $L$};
+        \node[dec, below=of p2] (d1) {$L > 0$ dan $32 + 8L \leq 3MN$?};
+        \node[err, right=1.0cm of d1] (e1) {Galat: pesan tidak ditemukan atau kunci salah};
+        \node[proc, below=of d1] (p3) {Baca $8L$ bit berikutnya menjadi \textit{ciphertext}};
+        \node[modp, below=of p3] (p4) {Dekripsi: coba Modified, lalu Standar};
+        \node[dec, below=of p4] (d2) {\textit{Padding} PKCS\#7 valid?};
+        \node[err, right=1.0cm of d2] (e2) {Galat: kunci salah};
+        \node[proc, below=of d2] (p5) {Buang \textit{padding}, dekode UTF-8};
+        \node[io, below=of p5] (out) {Keluaran: pesan};
+        \node[term, below=of out] (e) {Selesai};
+        \foreach \x/\y in {s/in, in/p1, p1/p2, p2/d1, p3/p4, p4/d2, p5/out, out/e} \draw[fa] (\x) -- (\y);
+        \draw[fa] (d1) -- (p3) node[midway, right, font=\scriptsize] {Ya};
+        \draw[fa] (d1) -- (e1) node[midway, above, font=\scriptsize] {Tidak};
+        \draw[fa] (d2) -- (p5) node[midway, right, font=\scriptsize] {Ya};
+        \draw[fa] (d2) -- (e2) node[midway, above, font=\scriptsize] {Tidak};
+    \end{tikzpicture}
+    \caption{Diagram alir ekstraksi dan dekripsi (penerima)}
+    \label{fig:flow-ekstrak}
+    {\footnotesize Sumber: Penulis}
+\end{figure}
+
+\subsection{Simulasi Perhitungan Algoritma}
+\label{ssec:manual}
+Simulasi perhitungan algoritma dilakukan pada satu pesan, mulai dari enkripsi hingga pesan dipulihkan kembali, untuk memperlihatkan cara kerja modifikasi dan reversibilitasnya. Pesan yang digunakan adalah \texttt{"Halo"}, dengan kunci \texttt{KunciRahasia\allowbreak ITERA2026} (21 byte) dan citra penampung berukuran $256 \times 256$ piksel (Subbab \ref{sec:rancangan-pengujian}). Seluruh nilai heksadesimal dihitung menggunakan fungsi pada program dan diverifikasi identik dengan keluaran program.
+
+\subsubsection{Persiapan Blok dan Kunci}
+Pesan 4 byte (\texttt{48 61 6C 6F}) ditambah 4 byte \textit{padding} bernilai \texttt{04} sehingga menjadi satu blok 8 byte, \texttt{48616C6F04040404}. Blok ini dipecah menjadi $L_0 = \texttt{48616C6F}$ dan $R_0 = \texttt{04040404}$.
+
+Pada ekspansi kunci, byte kunci di-XOR ke \textit{P-array} secara berurutan. Empat byte pertama kunci, \texttt{4B756E63} (\texttt{"Kunc"}), di-XOR dengan $P_0$ awal \texttt{243F6A88} menghasilkan \texttt{6F4A04EB}. Empat byte berikutnya, \texttt{69526168}, di-XOR dengan $P_1$ awal \texttt{85A308D3} menghasilkan \texttt{ECF169BB}. Langkah ini berulang sampai $P_{17}$ dengan kunci yang diulang. Setelah itu blok nol dienkripsi 521 kali dan hasilnya menggantikan seluruh \textit{P-array} dan \textit{S-Box}. Hasil akhirnya berbeda antar varian: $P_0$ bernilai \texttt{87DFA118} pada Modified dan \texttt{3CD4DD21} pada Standar. Karena itu blok yang sama menghasilkan \textit{ciphertext} berbeda, yaitu \texttt{CF5EB1C46A7CD075} (Modified) dan \texttt{5E3E9363B4D7EFF9} (Standar).
+
+\subsubsection{Enkripsi Satu Blok}
+Langkah rinci ronde pertama ($i=0$) pada \textit{Modified Blowfish}:
+\begin{enumerate}[noitemsep]
+    \item $L_0 \oplus P_0 = \texttt{48616C6F} \oplus \texttt{87DFA118} = \texttt{CFBECD77}$.
+    \item Byte masukan $F$ adalah $a=\texttt{CF}$ (207), $b=\texttt{BE}$ (190), $c=\texttt{CD}$ (205), dan $d=\texttt{77}$ (119).
+    \item Keluaran \textit{S-Box}: $S_1[a]=\texttt{0D188E96}$, $S_2[b]=\texttt{4B9E1B32}$, $S_3[c]=\texttt{D96680E5}$, dan $S_4[d]=\texttt{05AC47A4}$.
+    \item $(S_1+S_2) \bmod 2^{32} = \texttt{58B6A9C8}$, di-XOR dengan $S_3$ menjadi \texttt{81D0292D}, lalu ditambah $S_4$ menjadi $F$ standar $= \texttt{877C70D1}$.
+    \item $r_0 = \texttt{87DFA118} \,\&\, \texttt{1F} = \texttt{18} = 24$, sehingga $F_{\text{mod}} = \operatorname{ROTL}_{32}(\texttt{877C70D1}, 24) = \texttt{D1877C70}$.
+    \item $R_0 \oplus F_{\text{mod}} = \texttt{04040404} \oplus \texttt{D1877C70} = \texttt{D5837874}$, lalu $L$ dan $R$ ditukar sehingga $L = \texttt{D5837874}$ dan $R = \texttt{CFBECD77}$.
+\end{enumerate}
+
+Tabel \ref{tab:manual-enkripsi} memuat seluruh 16 ronde dengan langkah yang sama. Kolom $F$ standar adalah hasil sebelum rotasi, sehingga selisih dengan $F$ modifikasi menunjukkan pengaruh rotasi. Pada $i=3$, $r_3 = 0$ dan kedua nilai sama.
+
+\begingroup
+\footnotesize\setlength{\tabcolsep}{2.5pt}\renewcommand{\baselinestretch}{1.1}\selectfont
+\begin{longtable}{|c|c|c|c|c|c|c|c|}
+    \caption{Enkripsi Blok \texttt{48616C6F04040404} dengan \textit{Modified Blowfish}}
+    \label{tab:manual-enkripsi}\\
+    \hline
+    \textbf{i} & $P_i$ & $r_i$ & $L \oplus P_i$ & $F$ standar & $F$ modifikasi & $L$ akhir & $R$ akhir \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{i} & $P_i$ & $r_i$ & $L \oplus P_i$ & $F$ standar & $F$ modifikasi & $L$ akhir & $R$ akhir \\ \hline
+    \endhead
+    0 & \texttt{87DFA118} & 24 & \texttt{CFBECD77} & \texttt{877C70D1} & \texttt{D1877C70} & \texttt{D5837874} & \texttt{CFBECD77} \\ \hline
+    1 & \texttt{BBC30468} & 8 & \texttt{6E407C1C} & \texttt{9EDF3FFC} & \texttt{DF3FFC9E} & \texttt{108131E9} & \texttt{6E407C1C} \\ \hline
+    2 & \texttt{F74B7092} & 18 & \texttt{E7CA417B} & \texttt{0C409E49} & \texttt{79243102} & \texttt{17644D1E} & \texttt{E7CA417B} \\ \hline
+    3 & \texttt{B9376160} & 0 & \texttt{AE532C7E} & \texttt{896941A1} & \texttt{896941A1} & \texttt{6EA300DA} & \texttt{AE532C7E} \\ \hline
+    4 & \texttt{7138BDD9} & 25 & \texttt{1F9BBD03} & \texttt{0531D8F1} & \texttt{E20A63B1} & \texttt{4C594FCF} & \texttt{1F9BBD03} \\ \hline
+    5 & \texttt{E2EA5367} & 7 & \texttt{AEB31CA8} & \texttt{3E93E70E} & \texttt{49F3871F} & \texttt{56683A1C} & \texttt{AEB31CA8} \\ \hline
+    6 & \texttt{B81410A3} & 3 & \texttt{EE7C2ABF} & \texttt{04BD5CBE} & \texttt{25EAE5F0} & \texttt{8B59F958} & \texttt{EE7C2ABF} \\ \hline
+    7 & \texttt{907B4E26} & 6 & \texttt{1B22B77E} & \texttt{7C899C98} & \texttt{2267261F} & \texttt{CC1B0CA0} & \texttt{1B22B77E} \\ \hline
+    8 & \texttt{8DFE9944} & 4 & \texttt{41E595E4} & \texttt{04E48EF4} & \texttt{4E48EF40} & \texttt{556A583E} & \texttt{41E595E4} \\ \hline
+    9 & \texttt{A712ECBC} & 28 & \texttt{F278B482} & \texttt{335A947B} & \texttt{B335A947} & \texttt{F2D03CA3} & \texttt{F278B482} \\ \hline
+    10 & \texttt{BE0FEAA1} & 1 & \texttt{4CDFD602} & \texttt{F9E611A1} & \texttt{F3CC2343} & \texttt{01B497C1} & \texttt{4CDFD602} \\ \hline
+    11 & \texttt{0D242BB4} & 20 & \texttt{0C90BC75} & \texttt{64D11B01} & \texttt{B0164D11} & \texttt{FCC99B13} & \texttt{0C90BC75} \\ \hline
+    12 & \texttt{14B70589} & 9 & \texttt{E87E9E9A} & \texttt{38E4920A} & \texttt{C9241471} & \texttt{C5B4A804} & \texttt{E87E9E9A} \\ \hline
+    13 & \texttt{18E311B4} & 20 & \texttt{DD57B9B0} & \texttt{BD02C3C3} & \texttt{3C3BD02C} & \texttt{D4454EB6} & \texttt{DD57B9B0} \\ \hline
+    14 & \texttt{F9D30A35} & 21 & \texttt{2D964483} & \texttt{932038F7} & \texttt{1EF26407} & \texttt{C3A5DDB7} & \texttt{2D964483} \\ \hline
+    15 & \texttt{9765F2B0} & 16 & \texttt{54C02F07} & \texttt{1BB29A13} & \texttt{9A131BB2} & \texttt{B7855F31} & \texttt{54C02F07} \\ \hline
+\end{longtable}
+\endgroup
+
+Setelah $i=15$ diperoleh $L = \texttt{B7855F31}$ dan $R = \texttt{54C02F07}$. Pertukaran terakhir dibatalkan sehingga $L = \texttt{54C02F07}$ dan $R = \texttt{B7855F31}$, lalu $R \oplus P_{16} = \texttt{B7855F31} \oplus \texttt{DDF98F44} = \texttt{6A7CD075}$ dan $L \oplus P_{17} = \texttt{54C02F07} \oplus \texttt{9B9E9EC3} = \texttt{CF5EB1C4}$. \textit{Ciphertext} blok ini adalah \texttt{CF5EB1C46A7CD075}.
+
+\subsubsection{Penyisipan ke Citra}
+\textit{Payload} terdiri atas \textit{header} \texttt{00000008} (panjang 8 byte) dan \textit{ciphertext} tersebut, sehingga totalnya $32 + 8 \times 8 = 96$ bit. \textit{Digest} SHA-256 kunci diawali \texttt{1eba9c22} dan berakhir \texttt{ed395842}, dan dari \textit{seed} ini dua belas indeks pertama pada citra $256 \times 256$ (196.608 subpiksel) adalah 34616, 161242, 165659, 180980, 16541, 49702, 118048, 80396, 50723, 2876, 108236, dan 148093. Indeks $j$ menunjuk piksel ke-$\lfloor j/3 \rfloor$ dengan baris $\lfloor \lfloor j/3 \rfloor / 256 \rfloor$, kolom $\lfloor j/3 \rfloor \bmod 256$, dan kanal $j \bmod 3$ (0 = R, 1 = G, 2 = B).
+
+Tabel \ref{tab:manual-sisip} menunjukkan bit ke-28 sampai ke-39. Bit ke-28 sampai ke-31 adalah empat bit terakhir \textit{header} (\texttt{1000}) dan bit ke-32 sampai ke-39 adalah byte pertama \textit{ciphertext} (\texttt{CF} = \texttt{11001111}). Nilai baru dihitung dengan \ref{eq:lsb}: nilai asli 34 (LSB 0) dengan bit 1 menjadi 35, sedangkan nilai asli 105 (LSB 1) dengan bit 0 menjadi 104. Bila LSB sudah sama dengan bit pesan, nilai tidak berubah.
+
+\begingroup
+\footnotesize\setlength{\tabcolsep}{2.5pt}\renewcommand{\baselinestretch}{1.1}\selectfont
+\begin{longtable}{|c|c|r|c|c|c|c|c|}
+    \caption{Penyisipan Bit ke-28 sampai ke-39 \textit{Payload} pada Citra Penampung}
+    \label{tab:manual-sisip}\\
+    \hline
+    \textbf{k} & \textbf{Bit} & \textbf{Indeks} & \textbf{(Baris, Kolom)} & \textbf{Kanal} & \textbf{Nilai asli} & \textbf{Nilai baru} & \textbf{Berubah} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{k} & \textbf{Bit} & \textbf{Indeks} & \textbf{(Baris, Kolom)} & \textbf{Kanal} & \textbf{Nilai asli} & \textbf{Nilai baru} & \textbf{Berubah} \\ \hline
+    \endhead
+    28 & 1 & 187081 & (243, 152) & G & 34 & 35 & Ya \\ \hline
+    29 & 0 & 21184 & (27, 149) & G & 186 & 186 & Tidak \\ \hline
+    30 & 0 & 109810 & (142, 251) & G & 54 & 54 & Tidak \\ \hline
+    31 & 0 & 164016 & (213, 144) & R & 30 & 30 & Tidak \\ \hline
+    32 & 1 & 183254 & (238, 156) & B & 60 & 61 & Ya \\ \hline
+    33 & 1 & 191917 & (249, 228) & G & 203 & 203 & Tidak \\ \hline
+    34 & 0 & 57490 & (74, 219) & G & 202 & 202 & Tidak \\ \hline
+    35 & 0 & 122217 & (159, 35) & R & 105 & 104 & Ya \\ \hline
+    36 & 1 & 146498 & (190, 192) & B & 102 & 103 & Ya \\ \hline
+    37 & 1 & 116840 & (152, 34) & B & 165 & 165 & Tidak \\ \hline
+    38 & 1 & 162358 & (211, 103) & G & 27 & 27 & Tidak \\ \hline
+    39 & 1 & 68736 & (89, 128) & R & 139 & 139 & Tidak \\ \hline
+\end{longtable}
+\endgroup
+
+Dari 96 bit yang disisipkan, 43 subpiksel berubah masing-masing satu tingkat. Dengan \ref{eq:mse}, $\text{MSE} = 43/196.608 = 0{,}000219$, dan dengan \ref{eq:psnr}, $\text{PSNR} = 84{,}73$ dB.
+
+\subsubsection{Ekstraksi dan Dekripsi}
+Penerima membangkitkan indeks yang sama dari kunci dan membaca LSB 32 indeks pertama. Hasilnya \texttt{00000008}, sehingga $L = 8$ dan pemeriksaan $32 + 8 \times 8 = 96 \leq 196.608$ terpenuhi. Enam puluh empat bit berikutnya membentuk kembali \textit{ciphertext} \texttt{CF5EB1C46A7CD075}.
+
+Dekripsi memakai sub-kunci dalam urutan terbalik ($i = 17, \ldots, 2$) dengan rotasi dari $P_{i-2}$ (Tabel \ref{tab:manual-dekripsi}). Ronde terakhir ($i=2$) memakai $r = 24$ dan menghasilkan $F$ modifikasi \texttt{D1877C70}, sama dengan ronde pertama saat enkripsi. Inilah yang membuat rotasi tidak perlu fungsi invers.
+
+\begingroup
+\footnotesize\setlength{\tabcolsep}{2.5pt}\renewcommand{\baselinestretch}{1.1}\selectfont
+\begin{longtable}{|c|c|c|c|c|c|c|c|}
+    \caption{Dekripsi Blok \texttt{CF5EB1C46A7CD075}}
+    \label{tab:manual-dekripsi}\\
+    \hline
+    \textbf{i} & $P_i$ & $P_{i-2}$ & $r$ & $L \oplus P_i$ & $F$ modifikasi & $L$ akhir & $R$ akhir \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{i} & $P_i$ & $P_{i-2}$ & $r$ & $L \oplus P_i$ & $F$ modifikasi & $L$ akhir & $R$ akhir \\ \hline
+    \endhead
+    17 & \texttt{9B9E9EC3} & \texttt{9765F2B0} & 16 & \texttt{54C02F07} & \texttt{9A131BB2} & \texttt{F06FCBC7} & \texttt{54C02F07} \\ \hline
+    16 & \texttt{DDF98F44} & \texttt{F9D30A35} & 21 & \texttt{2D964483} & \texttt{1EF26407} & \texttt{4A324B00} & \texttt{2D964483} \\ \hline
+    15 & \texttt{9765F2B0} & \texttt{18E311B4} & 20 & \texttt{DD57B9B0} & \texttt{3C3BD02C} & \texttt{11AD94AF} & \texttt{DD57B9B0} \\ \hline
+    14 & \texttt{F9D30A35} & \texttt{14B70589} & 9 & \texttt{E87E9E9A} & \texttt{C9241471} & \texttt{1473ADC1} & \texttt{E87E9E9A} \\ \hline
+    13 & \texttt{18E311B4} & \texttt{0D242BB4} & 20 & \texttt{0C90BC75} & \texttt{B0164D11} & \texttt{5868D38B} & \texttt{0C90BC75} \\ \hline
+    12 & \texttt{14B70589} & \texttt{BE0FEAA1} & 1 & \texttt{4CDFD602} & \texttt{F3CC2343} & \texttt{FF5C9F36} & \texttt{4CDFD602} \\ \hline
+    11 & \texttt{0D242BB4} & \texttt{A712ECBC} & 28 & \texttt{F278B482} & \texttt{B335A947} & \texttt{FFEA7F45} & \texttt{F278B482} \\ \hline
+    10 & \texttt{BE0FEAA1} & \texttt{8DFE9944} & 4 & \texttt{41E595E4} & \texttt{4E48EF40} & \texttt{BC305BC2} & \texttt{41E595E4} \\ \hline
+    9 & \texttt{A712ECBC} & \texttt{907B4E26} & 6 & \texttt{1B22B77E} & \texttt{2267261F} & \texttt{6382B3FB} & \texttt{1B22B77E} \\ \hline
+    8 & \texttt{8DFE9944} & \texttt{B81410A3} & 3 & \texttt{EE7C2ABF} & \texttt{25EAE5F0} & \texttt{3EC8528E} & \texttt{EE7C2ABF} \\ \hline
+    7 & \texttt{907B4E26} & \texttt{E2EA5367} & 7 & \texttt{AEB31CA8} & \texttt{49F3871F} & \texttt{A78FADA0} & \texttt{AEB31CA8} \\ \hline
+    6 & \texttt{B81410A3} & \texttt{7138BDD9} & 25 & \texttt{1F9BBD03} & \texttt{E20A63B1} & \texttt{4CB97F19} & \texttt{1F9BBD03} \\ \hline
+    5 & \texttt{E2EA5367} & \texttt{B9376160} & 0 & \texttt{AE532C7E} & \texttt{896941A1} & \texttt{96F2FCA2} & \texttt{AE532C7E} \\ \hline
+    4 & \texttt{7138BDD9} & \texttt{F74B7092} & 18 & \texttt{E7CA417B} & \texttt{79243102} & \texttt{D7771D7C} & \texttt{E7CA417B} \\ \hline
+    3 & \texttt{B9376160} & \texttt{BBC30468} & 8 & \texttt{6E407C1C} & \texttt{DF3FFC9E} & \texttt{38F5BDE5} & \texttt{6E407C1C} \\ \hline
+    2 & \texttt{F74B7092} & \texttt{87DFA118} & 24 & \texttt{CFBECD77} & \texttt{D1877C70} & \texttt{BFC7006C} & \texttt{CFBECD77} \\ \hline
+\end{longtable}
+\endgroup
+
+Pertukaran terakhir dibatalkan lalu $R \oplus P_1 = \texttt{04040404}$ dan $L \oplus P_0 = \texttt{48616C6F}$. Blok pulih menjadi \texttt{48616C6F04040404}, \textit{padding} \texttt{04} dibuang, dan pesan kembali menjadi \texttt{"Halo"}.
+
+\section{Rancangan Program}
+\label{sec:rancangan-program}
+Program berupa aplikasi web lokal. Lapisan perhitungan ditulis dengan Python dan dihubungkan ke tampilan HTML, CSS, dan JavaScript lewat Flask. Pemisahan ini menjaga logika kriptografi tidak bercampur dengan antarmuka.
+
+\subsection{Lingkungan Pengembangan}
+Python 3.12.10 dipakai bersama Flask 3.1.3 (server web), Pillow 13.0.0 (pembacaan dan penyimpanan citra), dan NumPy 2.5.5 (operasi larik subpiksel). SciPy dipakai hanya pada skrip uji statistik. SHA-256, PRNG, dan pengemasan 32 bit memakai modul bawaan \texttt{hashlib}, \texttt{random}, dan \texttt{struct}. Tidak ada pustaka kriptografi pihak ketiga. Blowfish ditulis sendiri, sehingga kebenarannya bergantung pada pengujian pada Subbab \ref{sec:rancangan-pengujian}.
+
+\subsection{Rancangan Modularitas}
+Kode dibagi menjadi empat berkas Python dengan tanggung jawab tunggal, ditambah berkas tampilan dan skrip pengujian, seperti pada Tabel \ref{tab:modul}. Kelas \texttt{BlowfishCipher} memakai \textit{flag} \texttt{modified} sehingga satu kelas melayani dua varian: rotasi dijalankan bila bernilai benar, dan dilewati bila salah.
+
+\begingroup
+\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\baselinestretch}{1.15}\selectfont
+\begin{longtable}{|>{\RaggedRight\arraybackslash}p{4.2cm}|>{\RaggedRight\arraybackslash}p{4.6cm}|}
+    \caption{Modul Program dan Tanggung Jawabnya}
+    \label{tab:modul}\\
+    \hline
+    \textbf{Berkas} & \textbf{Tanggung Jawab} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{Berkas} & \textbf{Tanggung Jawab} \\ \hline
+    \endhead
+    \texttt{modified\_blowfish.py} & Enkripsi dan dekripsi blok 64 bit, ekspansi kunci, \textit{padding} PKCS\#7, rotasi \texttt{rotl32} \\ \hline
+    \texttt{random\_lsb.py} & Penurunan \textit{seed}, pembangkitan indeks acak, penyisipan dan ekstraksi bit \\ \hline
+    \texttt{metrics.py} & MSE, PSNR, \textit{Avalanche Effect}, waktu proses, peta selisih citra \\ \hline
+    \texttt{app.py} & Menyatukan kedua lapisan, validasi masukan, dan API \\ \hline
+    \texttt{templates/}, \texttt{static/} & Tampilan tiga tab dan pengiriman formulir \\ \hline
+    \texttt{test\_lengkap.py}, \texttt{test\_evaluation.py}, \texttt{uji\_avalanche\_multi.py} & Pengujian otomatis fungsional, kinerja, dan statistik \\ \hline
+\end{longtable}
+\endgroup
+
+\subsection{Alur Interaksi dan Antarmuka}
+Antarmuka memiliki tiga tab yang masing-masing terhubung ke satu \textit{endpoint}:
+\begin{enumerate}[noitemsep]
+    \item \textbf{Pengirim} (\texttt{/api/encode}): pengguna mengisi pesan, kunci, dan citra penampung. Server menjalankan kedua varian (Modified dan Standar), menyisipkan \textit{ciphertext}, lalu mengembalikan citra stego, MSE, PSNR, dan perbandingan \textit{Avalanche Effect} serta waktu.
+    \item \textbf{Penerima} (\texttt{/api/decode}): pengguna mengunggah citra stego dan kunci. Server mengekstrak \textit{ciphertext}, mencoba dekripsi dengan varian Modified lalu Standar, dan menampilkan pesan hasil pemulihan.
+    \item \textbf{Pembanding} (\texttt{/api/compare}): pengguna mengunggah citra asli dan citra stego berukuran sama. Server mengembalikan MSE, PSNR, jumlah piksel yang berubah, dan peta selisih.
+\end{enumerate}
+Kunci divalidasi 1--56 byte, citra dibaca sebagai RGB, dan pesan galat dikembalikan ke tampilan bila masukan tidak valid.
+
+\section{Rancangan Pengujian}
+\label{sec:rancangan-pengujian}
+Pengujian dirancang untuk membuktikan kebutuhan KF1--KF5 terpenuhi. Skrip pengujian memanggil fungsi yang sama dengan aplikasi tanpa melalui peramban, dan setiap skenario punya ambang lulus yang ditetapkan sebelum eksekusi. Antarmuka web diuji terpisah secara manual untuk memastikan pesan galat, unduhan citra stego, dan peta selisih bekerja.
+
+\subsection{Data Uji}
+\begin{itemize}[noitemsep]
+    \item \textbf{Pesan:} teks UTF-8 sepanjang 5, 49, 139, dan 500 karakter, ditambah variasi format (aksara non-Latin, emoji 4 byte, byte NUL, baris baru, dan karakter khusus).
+    \item \textbf{Citra penampung:} citra RGB sintetis (\textit{seed} 42) berukuran $256 \times 256$ (kapasitas 24.572 byte) sebagai citra utama, serta ukuran $64 \times 64$, $128 \times 128$, $512 \times 512$, dan $1024 \times 768$ untuk variasi kapasitas.
+    \item \textbf{Kunci:} kunci utama \texttt{KunciRahasia\allowbreak ITERA2026} (21 byte), variasi 1--56 byte, serta kunci 0 byte dan 57 byte di luar rentang. Untuk uji statistik dipakai 100 kunci acak 16 byte (\textit{seed} 2026), masing-masing dengan 50 blok \textit{plaintext} acak 8 byte.
+\end{itemize}
+
+\subsection{Hipotesis dan Parameter Evaluasi}
+Hasil yang diharapkan adalah sebagai berikut.
+\begin{enumerate}[noitemsep]
+    \item Seluruh pesan pulih persis pada kedua varian, dan kunci yang salah ditolak.
+    \item \textit{Avalanche Effect} kedua varian berpusat di sekitar 50\% dengan simpangan baku mendekati 6,25\% (Subbab \ref{ssec:avalanche}).
+    \item Tidak ada selisih \textit{Avalanche Effect} yang signifikan antara Modified dan Standar. Hipotesis nolnya adalah selisih sama dengan nol.
+    \item PSNR citra stego melampaui 40 dB.
+    \item Waktu proses Modified lebih lama karena ada operasi rotasi tambahan.
+\end{enumerate}
+
+\textit{Avalanche Effect} dihitung dengan \ref{eq:avalanche} dengan membalik satu per satu seluruh 64 bit blok \textit{plaintext}. Pada uji statistik, ini dilakukan untuk 50 blok pada tiap dari 100 kunci, sehingga terkumpul $100 \times 50 \times 64 = 320.000$ sampel per varian. Sensitivitas kunci dihitung serupa dengan membalik tiap bit kunci pada satu blok tetap (128 bit $\times$ 100 kunci $= 12.800$ sampel per varian). Kedua varian memakai kunci, blok, dan posisi bit yang sama sehingga datanya berpasangan. Selisih rata-rata Modified dikurangi Standar dihitung per kunci ($n = 100$ pasangan), diuji dengan uji-$t$ berpasangan pada taraf 0,05, dan dilaporkan bersama selang kepercayaan 95\%. Uji awal pada satu kunci dan satu blok (64 sampel) tetap dilaporkan sebagai pembanding. Kualitas citra memakai \ref{eq:mse} dan \ref{eq:psnr}. Karena LSB hanya mengubah satu bit per subpiksel, MSE selalu kurang dari 1 dan PSNR yang tinggi adalah konsekuensi wajar, bukan tanda kegagalan. Waktu proses diukur dengan \texttt{time.perf\_counter} dalam milidetik.
+
+\subsection{Skenario dan Kriteria Lulus}
+Skenario pengujian dirangkum pada Tabel \ref{tab:skenario}.
+
+\begingroup
+\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\baselinestretch}{1.15}\selectfont
+\begin{longtable}{|>{\RaggedRight\arraybackslash}p{0.8cm}|>{\RaggedRight\arraybackslash}p{2.4cm}|>{\RaggedRight\arraybackslash}p{2.9cm}|>{\RaggedRight\arraybackslash}p{2.5cm}|}
+    \caption{Skenario Pengujian dan Kriteria Lulus}
+    \label{tab:skenario}\\
+    \hline
+    \textbf{No} & \textbf{Aspek} & \textbf{Perlakuan} & \textbf{Kriteria Lulus} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{No} & \textbf{Aspek} & \textbf{Perlakuan} & \textbf{Kriteria Lulus} \\ \hline
+    \endhead
+    U1 & \textit{Round-trip} & Enkripsi, sisip, ekstrak, dekripsi pada 4 teks uji & Hasil sama persis dengan teks asli \\ \hline
+    U2 & Format \textit{plaintext} & UTF-8, emoji, NUL, baris baru & Pulih byte per byte \\ \hline
+    U3 & Panjang dan batas kunci & Kunci 1--56 byte; 0 dan 57 byte & Rentang valid pulih; di luar rentang ditolak \\ \hline
+    U4 & Kunci salah & Ekstrak dan dekripsi dengan kunci berbeda & \textit{ValueError}, bukan teks acak \\ \hline
+    U5 & Kapasitas & \textit{Payload} melebihi kapasitas citra & Ditolak dengan pesan kapasitas \\ \hline
+    U6 & Format berkas & Simpan, muat ulang, ekstrak (PNG, BMP, WEBP, TIFF, JPEG) & Pulih pada \textit{lossless}, gagal pada JPEG \\ \hline
+    U7 & \textit{Avalanche Effect} & Balik tiap bit blok; uji awal dan uji 100 kunci $\times$ 50 blok & Rata-rata 40--60\%; selisih antar varian diuji berpasangan \\ \hline
+    U8 & Sensitivitas kunci & Balik tiap bit kunci; uji awal dan uji 100 kunci & Rata-rata 40--60\%; selisih antar varian diuji berpasangan \\ \hline
+    U9 & Kualitas citra stego & MSE dan PSNR lima ukuran citra & PSNR di atas 40 dB \\ \hline
+    U10 & Waktu proses & Ekspansi kunci dan enkripsi kedua varian & Tercatat dalam ms \\ \hline
+\end{longtable}
+\endgroup
