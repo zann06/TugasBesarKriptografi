@@ -8,7 +8,22 @@ Enkripsi pesan teks, sisipkan ciphertext ke citra dengan Key-Based Random LSB, l
 
 **[Buka demo GitHub Pages](https://zann06.github.io/TugasBesarKriptografi/)** · [Jalankan di lokal](#menjalankan-di-lokal) · [Lihat hasil pengujian](#pengujian)
 
-[![Deploy GitHub Pages](https://github.com/zann06/TugasBesarKriptografi/actions/workflows/pages.yml/badge.svg)](https://github.com/zann06/TugasBesarKriptografi/actions/workflows/pages.yml)
+[![Demo GitHub Pages](https://img.shields.io/badge/Demo-GitHub%20Pages-237A57?logo=github&logoColor=white&labelColor=222923)](https://zann06.github.io/TugasBesarKriptografi/)
+[![Deploy GitHub Pages](https://github.com/zann06/TugasBesarKriptografi/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/zann06/TugasBesarKriptografi/actions/workflows/pages.yml)
+[![Pengujian lokal 31 dari 31 lulus](https://img.shields.io/badge/Uji%20lokal-31%2F31%20lulus-237A57?labelColor=222923)](#pengujian)
+
+[![Python 3.9 atau lebih baru](https://img.shields.io/badge/Python-3.9%2B-326A98?logo=python&logoColor=white&labelColor=222923)](#menjalankan-di-lokal)
+[![Flask 3.0 atau lebih baru](https://img.shields.io/badge/Flask-3.0%2B-465A6E?logo=flask&logoColor=white&labelColor=222923)](app.py)
+[![Pyodide](https://img.shields.io/badge/Pyodide-WebAssembly-6250A1?logo=webassembly&logoColor=white&labelColor=222923)](pages/crypto-worker.js)
+[![JavaScript](https://img.shields.io/badge/JavaScript-antarmuka-80630A?logo=javascript&logoColor=white&labelColor=222923)](static/crypto.js)
+[![NumPy](https://img.shields.io/badge/NumPy-piksel-326A98?logo=numpy&logoColor=white&labelColor=222923)](metrics.py)
+[![Pillow](https://img.shields.io/badge/Pillow-citra-465A6E?labelColor=222923)](crypto_operations.py)
+
+[![Modified Blowfish dengan ROTL32](https://img.shields.io/badge/Modified%20Blowfish-ROTL32-237A57?labelColor=222923)](#blowfish-standar-dan-modified)
+[![Blowfish Standar 16 putaran](https://img.shields.io/badge/Blowfish%20Standar-16%20putaran-237A57?labelColor=222923)](#blowfish-standar-dan-modified)
+[![Key-Based Random LSB](https://img.shields.io/badge/Steganografi-Random%20LSB-237A57?labelColor=222923)](#key-based-random-lsb)
+[![SHA-256 untuk seed PRNG](https://img.shields.io/badge/Seed-SHA--256-237A57?labelColor=222923)](random_lsb.py)
+[![Format PNG dan BMP](https://img.shields.io/badge/Format-PNG%20%2F%20BMP-237A57?labelColor=222923)](#panduan-demo)
 
 </div>
 
