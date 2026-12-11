@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/lab-kriptografi.svg" alt="Logo chip berpiksel Lab Kriptografi" width="128" height="128">
+
 # Lab Kriptografi
 
 **Tugas Besar Kriptografi · Modified Blowfish dan Steganografi Citra**

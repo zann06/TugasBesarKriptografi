@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192" role="img" aria-labelledby="logo-title logo-description">
+  <title id="logo-title">Lab Kriptografi</title>
+  <desc id="logo-description">Chip berlatar hijau gelap dengan kisi piksel dan lima piksel hijau terang.</desc>
+  <defs>
+    <linearGradient id="board" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#202e23"/>
+      <stop offset="1" stop-color="#0c110e"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#69725a"/>
+      <stop offset=".46" stop-color="#394339"/>
+      <stop offset="1" stop-color="#232d25"/>
+    </linearGradient>
+    <linearGradient id="contacts" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#d4c69a"/>
+      <stop offset="1" stop-color="#827f5e"/>
+    </linearGradient>
+    <radialGradient id="die">
+      <stop stop-color="#384638"/>
+      <stop offset="1" stop-color="#212b23"/>
+    </radialGradient>
+    <linearGradient id="signal" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#e6f7b2"/>
+      <stop offset="1" stop-color="#a3d474"/>
+    </linearGradient>
+    <pattern id="pixels" x="64" y="64" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect x=".7" y=".7" width="6.6" height="6.6" rx=".8" fill="#b0c090" opacity=".31"/>
+    </pattern>
+    <path id="pins" d="M66 42v13m12-13v13m12-13v13m12-13v13m12-13v13m12-13v13"/>
+  </defs>
+
+  <rect x="5" y="5" width="182" height="182" rx="36" fill="url(#board)" stroke="#566553" stroke-width="2"/>
+  <rect x="11" y="11" width="170" height="170" rx="30" fill="none" stroke="#364639"/>
+  <g fill="none" stroke="#687659" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 61h19l16 16h13M25 131h13l12-12h9M54 12v19l13 13v11"/>
+    <path d="M180 62h-20l-15 15h-10M167 130h-14l-14-14h-6M139 180v-17l-12-12v-12"/>
+    <circle cx="22" cy="131" r="3"/>
+    <circle cx="170" cy="130" r="3"/>
+  </g>
+  <path d="M30 39h9l8 8m99 99 8 8h8" fill="none" stroke="#abb77b" stroke-width="1.5" stroke-linecap="round"/>
+
+  <g transform="rotate(-8 96 96)">
+    <g fill="none" stroke="url(#contacts)" stroke-width="4" stroke-linecap="round">
+      <use href="#pins"/>
+      <use href="#pins" transform="rotate(90 96 96)"/>
+      <use href="#pins" transform="rotate(180 96 96)"/>
+      <use href="#pins" transform="rotate(270 96 96)"/>
+    </g>
+    <rect x="48" y="51" width="98" height="98" rx="13" fill="#0b100d" opacity=".62"/>
+    <rect x="47" y="47" width="98" height="98" rx="13" fill="url(#metal)" stroke="#8b9874" stroke-width="1.5"/>
+    <rect x="55" y="55" width="82" height="82" rx="8" fill="#151e16" stroke="#7c8b69"/>
+    <rect x="61" y="61" width="70" height="70" rx="5" fill="url(#die)" stroke="#101611"/>
+    <rect x="64" y="64" width="64" height="64" fill="url(#pixels)"/>
+
+    <g fill="url(#signal)">
+      <rect x="80.7" y="80.7" width="6.6" height="6.6" rx=".8"/>
+      <rect x="112.7" y="72.7" width="6.6" height="6.6" rx=".8"/>
+      <rect x="96.7" y="96.7" width="6.6" height="6.6" rx=".8"/>
+      <rect x="72.7" y="112.7" width="6.6" height="6.6" rx=".8"/>
+      <rect x="112.7" y="112.7" width="6.6" height="6.6" rx=".8"/>
+    </g>
+    <circle cx="55" cy="55" r="1.8" fill="#c6e898"/>
+  </g>
+</svg>
