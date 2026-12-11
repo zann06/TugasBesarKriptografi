@@ -6,15 +6,17 @@
 
 [![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/) [![Flask](https://img.shields.io/badge/Flask-3.0-000000?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/) [![NumPy](https://img.shields.io/badge/NumPy-1.24-013243?style=for-the-badge&logo=numpy&logoColor=white)](https://numpy.org/) [![Pillow](https://img.shields.io/badge/Pillow-10.0-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python-pillow.org/)
 
-[![Blowfish](https://img.shields.io/badge/Blowfish-Modified_ROTL32-2E7D32?style=for-the-badge&logo=letsencrypt&logoColor=white)](#metode) [![Steganografi](https://img.shields.io/badge/Steganografi-Random_LSB-6A1B9A?style=for-the-badge&logo=torproject&logoColor=white)](#metode) [![Lokal](https://img.shields.io/badge/Jalur-Lokal_Only-455A64?style=for-the-badge&logo=linux&logoColor=white)](#cara-menjalankan-di-lokal) [![Lisensi](https://img.shields.io/badge/Lisensi-Akademik-8D6E63?style=for-the-badge&logo=academia&logoColor=white)](#lisensi)
+[![Blowfish](https://img.shields.io/badge/Blowfish-Modified_ROTL32-2E7D32?style=for-the-badge&logo=letsencrypt&logoColor=white)](#metode) [![Steganografi](https://img.shields.io/badge/Steganografi-Random_LSB-6A1B9A?style=for-the-badge&logo=torproject&logoColor=white)](#metode) [![Lokal](https://img.shields.io/badge/Jalur-Flask_Lokal-455A64?style=for-the-badge&logo=linux&logoColor=white)](#cara-menjalankan-di-lokal) [![Lisensi](https://img.shields.io/badge/Lisensi-Akademik-8D6E63?style=for-the-badge&logo=academia&logoColor=white)](#lisensi)
 
 </div>
 
 ---
 
-Aplikasi web lokal untuk mengenkripsi pesan teks dengan Blowfish yang dimodifikasi, lalu menyembunyikan ciphertext ke dalam citra digital menggunakan steganografi LSB dengan urutan piksel acak yang diturunkan dari kunci rahasia.
+Aplikasi web untuk mengenkripsi pesan teks dengan Blowfish yang dimodifikasi, lalu menyembunyikan ciphertext ke dalam citra digital menggunakan steganografi LSB dengan urutan piksel acak yang diturunkan dari kunci rahasia.
 
-> 💡 Aplikasi berjalan **sepenuhnya lokal** di komputer sendiri (`http://127.0.0.1:5000`) — tidak butuh internet, tidak butuh akun, dan pesan tidak pernah keluar dari mesin kamu.
+**[Buka demo GitHub Pages](https://zann06.github.io/TugasBesarKriptografi/).** Demo memuat Pyodide saat pertama kali memproses formulir. Pesan, kunci, dan citra diproses di browser.
+
+Versi Flask bisa dijalankan di komputer sendiri melalui `http://127.0.0.1:5000`.
 
 ---
 
@@ -400,8 +402,9 @@ Uji Kunci Salah: BERHASIL DITOLAK -> (Pesan tidak ditemukan atau kunci rahasia s
 
 ## Deploy Online (opsional)
 
-Aplikasi ini dirancang untuk pemakaian lokal, tapi kalau perlu diakses lewat internet,
-versi Flask-nya bisa dijalankan di **Hugging Face Spaces** dengan tampilan yang sama persis
+Demo browser diterbitkan ke GitHub Pages oleh GitHub Actions setiap ada perubahan di `main`.
+
+Versi Flask juga bisa dijalankan di **Hugging Face Spaces** dengan tampilan yang sama
 (file `Dockerfile` dan `requirements-space.txt` sudah disiapkan).
 
 Panduan langkah demi langkah: [`DEPLOY-HF.md`](DEPLOY-HF.md)

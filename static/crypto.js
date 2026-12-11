@@ -252,6 +252,43 @@ function renderCompare(data) {
   result.hidden = false;
 }
 
+const browserWorkerUrl = document.currentScript.dataset.browserWorker;
+const browserRequests = new Map();
+let browserWorker;
+let requestId = 0;
+
+function runInBrowser(mode, payload) {
+  if (!browserWorker) {
+    browserWorker = new Worker(browserWorkerUrl, { type: 'module' });
+    browserWorker.addEventListener('message', ({ data }) => {
+      const request = browserRequests.get(data.id);
+      if (!request) return;
+      browserRequests.delete(data.id);
+      request.resolve(data.result);
+    });
+    browserWorker.addEventListener('error', () => {
+      for (const { reject } of browserRequests.values()) reject();
+      browserRequests.clear();
+      browserWorker.terminate();
+      browserWorker = undefined;
+    });
+  }
+
+  return new Promise((resolve, reject) => {
+    const id = ++requestId;
+    browserWorker.postMessage({ id, mode, fields: Object.fromEntries(payload) });
+    browserRequests.set(id, { resolve, reject });
+  });
+}
+
+async function submitCrypto(mode, payload) {
+  if (browserWorkerUrl) return runInBrowser(mode, payload);
+
+  const response = await fetch('/api/' + mode, { method: 'POST', body: payload });
+  const data = await response.json();
+  return { ...data, success: response.ok && data.success };
+}
+
 function bindForm(mode, render, pendingLabel, successMessage) {
   const form = document.getElementById(mode + '-form');
   const button = form.querySelector('button[type="submit"]');
@@ -282,9 +319,8 @@ function bindForm(mode, render, pendingLabel, successMessage) {
     label.textContent = pendingLabel;
 
     try {
-      const response = await fetch('/api/' + mode, { method: 'POST', body: payload });
-      const data = await response.json();
-      if (!response.ok || !data.success) {
+      const data = await submitCrypto(mode, payload);
+      if (!data.success) {
         status.setAttribute('data-error', '');
         status.textContent = data.error || 'Proses gagal. Coba lagi.';
         return;

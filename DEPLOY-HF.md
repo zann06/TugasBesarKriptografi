@@ -12,7 +12,7 @@ file picker drag & drop, semuanya.
 - File yang dibutuhkan sudah ada di repo ini:
   - `Dockerfile`
   - `requirements-space.txt`
-  - `app.py`, `modified_blowfish.py`, `random_lsb.py`, `metrics.py`
+  - `app.py`, `crypto_operations.py`, `modified_blowfish.py`, `random_lsb.py`, `metrics.py`
   - `templates/`, `static/`
 
 ---
@@ -40,6 +40,7 @@ Upload semua file berikut (pertahankan struktur folder):
 Dockerfile
 requirements-space.txt
 app.py
+crypto_operations.py
 modified_blowfish.py
 random_lsb.py
 metrics.py
@@ -97,6 +98,7 @@ cd hf-space
 Copy-Item C:\project\TugasBesar_Kriptografi\TugasBesar_Kriptografi\Dockerfile .
 Copy-Item C:\project\TugasBesar_Kriptografi\TugasBesar_Kriptografi\requirements-space.txt .
 Copy-Item C:\project\TugasBesar_Kriptografi\TugasBesar_Kriptografi\app.py .
+Copy-Item C:\project\TugasBesar_Kriptografi\TugasBesar_Kriptografi\crypto_operations.py .
 Copy-Item C:\project\TugasBesar_Kriptografi\TugasBesar_Kriptografi\modified_blowfish.py .
 Copy-Item C:\project\TugasBesar_Kriptografi\TugasBesar_Kriptografi\random_lsb.py .
 Copy-Item C:\project\TugasBesar_Kriptografi\TugasBesar_Kriptografi\metrics.py .
