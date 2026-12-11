@@ -1,0 +1,112 @@
+\newpage
+\chapter{LANDASAN TEORI DAN TINJAUAN PUSTAKA} \label{Bab II}
+
+\section{Landasan Teori}
+
+\subsection{Algoritma Blowfish}
+Blowfish adalah \textit{block cipher} simetris rancangan Schneier yang memproses blok 64 bit melalui jaringan Feistel 16 ronde dan menerima kunci hingga 448 bit \cite{schneier1994}. Struktur utamanya adalah \textit{P-array} berisi 18 sub-kunci 32 bit dan empat \textit{S-Box} masing-masing 256 nilai 32 bit. Nilai awal keduanya berasal dari digit heksadesimal $\pi$, lalu dibentuk ulang oleh kunci melalui ekspansi kunci: byte kunci di-XOR-kan ke \textit{P-array}, kemudian blok nol dienkripsi berulang kali dan hasilnya menggantikan seluruh entri \textit{P-array} dan \textit{S-Box}. Pada program ini, kunci yang diterima 1--56 byte dan pesan dilengkapi \textit{padding} PKCS\#7 \cite{rfc5652} agar panjangnya kelipatan 8 byte. Mode yang dipakai adalah ECB, yang mengenkripsi tiap blok secara terpisah sehingga blok identik menghasilkan \textit{ciphertext} identik \cite{nist80038a}.
+
+Setiap ronde mengerjakan \ref{eq:blowfish-round}, dengan $i=0,\ldots,15$. Setelah ronde terakhir, pertukaran dibatalkan lalu $R$ di-XOR-kan dengan $P_{16}$ dan $L$ dengan $P_{17}$. Dekripsi memakai langkah yang sama dengan urutan sub-kunci dibalik.
+\begin{equationcaptioned}[eq:blowfish-round]{
+    L \leftarrow L \oplus P_i,\qquad
+    R \leftarrow R \oplus F(L),\qquad
+    (L,R) \leftarrow (R,L).
+}{
+    Satu ronde jaringan Feistel Blowfish
+}
+\end{equationcaptioned}
+Fungsi $F$ membagi $L$ menjadi empat byte $a,b,c,d$ yang menjadi indeks keempat \textit{S-Box}, lalu menggabungkan keluarannya seperti pada \ref{eq:blowfish-f}.
+\begin{equationcaptioned}[eq:blowfish-f]{
+    F_{\text{standar}}(L) =
+    \Big(\big((S_1[a]+S_2[b]) \bmod 2^{32}\big) \oplus S_3[c] + S_4[d]\Big) \bmod 2^{32}.
+}{
+    Fungsi F Blowfish standar
+}
+\end{equationcaptioned}
+
+\subsection{Difusi dan \textit{Avalanche Effect}}
+\label{ssec:avalanche}
+Shannon menyebut \textit{diffusion} sebagai penyebaran pengaruh satu bagian \textit{plaintext} ke banyak bagian \textit{ciphertext} \cite{shannon1949}. Ukuran empirisnya adalah \textit{Avalanche Effect} (AE), yaitu persentase bit keluaran yang berubah ketika satu bit masukan dibalik \cite{webster1986}. Pada \ref{eq:avalanche}, $D_H$ adalah jarak Hamming antara dua \textit{ciphertext} dan $n$ jumlah bit yang dibandingkan. Cipher dengan difusi baik diharapkan mendekati 50\%. Bila tiap bit keluaran berubah bebas dengan peluang $1/2$, jumlah bit yang berubah pada blok 64 bit berdistribusi binomial, sehingga AE berpusat di 50\% dengan simpangan baku $\sqrt{64 \times 0{,}25}/64 = 6{,}25\%$. Nilai ini menjadi pembanding pada Bab \ref{Bab IV}. Nilai AE hanya pengamatan empiris, bukan bukti keamanan formal.
+\begin{equationcaptioned}[eq:avalanche]{
+    \text{AE} = \frac{D_H(C_1,C_2)}{n} \times 100\%.
+}{
+    Avalanche Effect
+}
+\end{equationcaptioned}
+
+\subsection{Modifikasi Fungsi \texorpdfstring{$F$}{F} dengan Rotasi Dinamis}
+Struktur Feistel dipertahankan, tetapi keluaran fungsi $F$ diputar melingkar ke kiri (\textit{Circular Left Shift}) sebanyak lima bit terbawah sub-kunci ronde, seperti pada \ref{eq:modified-f}. Rotasi tidak membuang bit karena bit yang keluar dari kiri masuk kembali di kanan, sehingga dekripsi tetap berjalan dengan urutan sub-kunci terbalik tanpa perlu invers fungsi $F$.
+\begin{equationcaptioned}[eq:modified-f]{
+    r_i = P_i \,\&\, \text{0x1F},\qquad
+    F_{\text{mod}}(L,P_i) = \operatorname{ROTL}_{32}\big(F_{\text{standar}}(L),\,r_i\big),
+}{
+    Fungsi F dengan rotasi dinamis
+}
+\end{equationcaptioned}
+dengan $0 \leq r_i \leq 31$ dan $\operatorname{ROTL}_{32}(x,r) = ((x \ll r) \lor (x \gg (32-r))) \bmod 2^{32}$. Rotasi diterapkan pada setiap pemanggilan $F$, termasuk saat ekspansi kunci. Perlu dicatat bahwa Schneier sendiri menyarankan agar cipher sebaiknya tidak memakai pergeseran bit berukuran variabel \cite{schneier1994}. Karena itu, dampak modifikasi ini perlu dibuktikan lewat pengukuran, bukan diasumsikan.
+
+\subsection{Steganografi LSB Acak Berbasis Kunci}
+\label{ssec:lsb}
+Steganografi menyisipkan pesan ke media penampung (\textit{cover image}) sehingga menghasilkan citra stego. Pada metode LSB, bit pesan $m$ menggantikan bit terendah nilai kanal warna $c$ \cite{chan2004}, sehingga nilai kanal berubah paling banyak satu tingkat, seperti pada \ref{eq:lsb}. Citra RGB berukuran $M \times N$ menyediakan $3MN$ posisi subpiksel, sehingga \textit{header} 32 bit dan \textit{ciphertext} $L$ byte hanya dapat disisipkan jika $32 + 8L \leq 3MN$.
+\begin{equationcaptioned}[eq:lsb]{
+    c' = (c \mathbin{\&} 254) \mathbin{|} m,\qquad m\in\{0,1\}.
+}{
+    Penyisipan bit pada LSB
+}
+\end{equationcaptioned}
+Pada penyisipan acak berbasis kunci, urutan posisi ditentukan oleh \textit{seed} yang diturunkan dari kunci: $s = \operatorname{int}(\text{SHA256}(K))$ \cite{nist2015fips1804}. \textit{Seed} ini menggerakkan PRNG yang memilih indeks subpiksel unik dengan algoritma \textit{Fisher--Yates} parsial. Karena urutannya selalu dimulai dari \textit{seed} yang sama, penerima dapat membangkitkan ulang urutan yang sama untuk ekstraksi. Modul \texttt{random} Python tidak dirancang untuk keperluan kriptografis \cite{pythonrandomdocs}, sehingga pengacakan ini menyembunyikan lokasi pesan dan bukan pengganti enkripsi.
+
+\subsection{Metrik Kualitas Citra}
+Kualitas citra stego dinilai dengan \textit{Mean Squared Error} (MSE) dan \textit{Peak Signal-to-Noise Ratio} (PSNR) \cite{chan2004}. MSE adalah rata-rata kuadrat selisih seluruh nilai kanal pada \ref{eq:mse}, dan PSNR dihitung dengan nilai maksimum 255 pada \ref{eq:psnr}. MSE yang lebih kecil dan PSNR yang lebih tinggi menunjukkan perubahan piksel yang lebih kecil. Kedua metrik hanya mengukur selisih piksel, bukan ketahanan terhadap steganalisis.
+\begin{equationcaptioned}[eq:mse]{
+    \text{MSE} = \frac{1}{3MN}\sum_{i=0}^{M-1}\sum_{j=0}^{N-1}\sum_{k=0}^{2}
+    \big(I_{\text{cover}}(i,j,k)-I_{\text{stego}}(i,j,k)\big)^2,
+}{
+    Mean Squared Error (MSE)
+}
+\end{equationcaptioned}
+\begin{equationcaptioned}[eq:psnr]{
+    \text{PSNR} = 10\log_{10}\left(\frac{255^2}{\text{MSE}}\right)\text{ dB}.
+}{
+    Peak Signal-to-Noise Ratio (PSNR)
+}
+\end{equationcaptioned}
+
+\section{Tinjauan Pustaka}
+Penelitian terdahulu yang relevan dikelompokkan menjadi tiga topik: modifikasi algoritma Blowfish, penggabungan Blowfish dengan steganografi, dan steganografi LSB acak berbasis kunci.
+
+\subsection{Modifikasi Algoritma Blowfish}
+\label{ssec:tp-modifikasi}
+Quilala dan Quilala \cite{quilala2021} mempertahankan struktur Blowfish dengan dua \textit{S-Box} dan membandingkan dua cara penurunan fungsi $F$. Cara kedua menaikkan \textit{Avalanche Effect} 5,47\% serta mempercepat enkripsi 39,48\% dan dekripsi 38,34\%. Pembandingannya antar-derivasi, dan rotasi yang dipakai bergeser tetap, tidak mengikuti sub-kunci ronde. Adeniyi dkk. \cite{adeniyi2022} juga mengubah fungsi $F$ dengan dua \textit{S-Box} untuk data video. Waktu rata-ratanya sedikit lebih cepat (248,4 ms berbanding 250,0 ms), tetapi \textit{Avalanche Effect} Blowfish standar lebih tinggi pada semua ukuran berkas, misalnya 50,72\% berbanding 43,34\% pada berkas 187 kb. Keduanya menunjukkan bahwa modifikasi fungsi $F$ tidak otomatis memperbaiki difusi dan harus diukur, serta tidak diuji di dalam alur steganografi.
+
+\subsection{Penggabungan Blowfish dengan Steganografi}
+Muryanah dan Rahmawati \cite{muryanah2023} menggabungkan Blowfish, kompresi Huffman, dan LSB untuk mengamankan dokumen berformat pdf, xlsx, docx, pptx, dan txt. Ukuran dokumen turun rata-rata menjadi 57\% dari aslinya, tetapi penghematan itu berasal dari kompresi, bukan dari cipher. Alanzy dkk. \cite{alanzy2023} memakai \textit{Multi-Level Steganography} dengan AES dan Blowfish serta menyisipkan kunci enkripsi sebagai citra kunci, dan melaporkan PSNR tinggi dengan MSE rendah. Pada kedua penelitian, Blowfish dipakai tanpa modifikasi yang dilaporkan, sehingga lapisan kriptografinya tidak diperkuat.
+
+\subsection{Steganografi LSB Acak Berbasis Kunci}
+Rivaldo dkk. \cite{rivaldo2021} menentukan indeks penyisipan dari PRNG \textit{Multiply with Carry} pada berkas audio dan menambahkan kompresi RLE, yang dilaporkan tidak efisien memampatkan ukuran berkas. Singh dkk. \cite{singh2025} menggabungkan segmentasi citra, deteksi tepi Canny, dan PRNG berbenih 128 bit untuk memilih lokasi LSB, dengan SSIM di atas 0,99 serta analisis histogram dan \textit{ablation}. Njoum dkk. \cite{njoum2024} memakai \textit{AVL-Tree} untuk memilih kanal RGB secara acak, tetapi penerima dapat memulihkan data tanpa kunci stego maupun kunci kriptografi. Ketiganya berfokus pada pemilihan lokasi, sedangkan perlindungan isi pesan oleh cipher tidak menjadi komponen yang dilaporkan.
+
+\subsection{Sintesis dan Posisi Penelitian Ini}
+Tabel \ref{tab:komparasi} merangkum ketujuh penelitian. Tiga pola terlihat. Pertama, modifikasi fungsi $F$ memberi hasil AE yang tidak konsisten, dan di antara ketujuh penelitian ini tidak ada yang membuat rotasi bergantung pada sub-kunci ronde. Kedua, penggabungan Blowfish--LSB memakai cipher apa adanya. Ketiga, LSB acak dibahas sebagai lapisan tersendiri, tanpa cipher atau bahkan tanpa kunci pada ekstraksi. Penelitian ini berbeda pada tiga hal: rotasi $F$ mengikuti sub-kunci ronde, satu kunci yang sama mengenkripsi pesan sekaligus menurunkan \textit{seed} posisi penyisipan, dan kedua lapisan dievaluasi dalam satu alur pada citra.
+
+\begingroup
+\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\baselinestretch}{1.1}\selectfont
+\begin{longtable}{|>{\RaggedRight\arraybackslash}p{0.5cm}|>{\RaggedRight\arraybackslash}p{2.9cm}|>{\RaggedRight\arraybackslash}p{1.6cm}|>{\RaggedRight\arraybackslash}p{1.9cm}|>{\RaggedRight\arraybackslash}p{2.4cm}|}
+    \caption{Literatur Penelitian Terdahulu}
+    \label{tab:komparasi}\\
+    \hline
+    \textbf{No.} & \textbf{Judul} & \textbf{Masalah} & \textbf{Metode} & \textbf{Hasil dan Keterbatasan} \\
+    \hline
+    \endfirsthead
+    \hline
+    \textbf{No.} & \textbf{Judul} & \textbf{Masalah} & \textbf{Metode} & \textbf{Hasil dan Keterbatasan} \\
+    \hline
+    \endhead
+    1. & Quilala dan Quilala (2021): \textit{Modified Blowfish Algorithm Analysis Using Derivation Cases} \cite{quilala2021} & Kecepatan dan difusi fungsi $F$ & Dua derivasi fungsi $F$, dua \textit{S-Box}, rotasi tetap & AE dan kecepatan membaik antar-derivasi; tanpa steganografi \\ \hline
+    2. & Adeniyi dkk. (2022): \textit{Computational Complexity of Modified Blowfish Cryptographic Algorithm on Video Data} \cite{adeniyi2022} & Kompleksitas komputasi pada data video & Fungsi $F$ dengan dua \textit{S-Box} & Sedikit lebih cepat; AE lebih rendah dari standar \\ \hline
+    3. & Muryanah dan Rahmawati (2023): Implementasi \textit{Hidden Text} dengan Algoritma Blowfish dan Kompresi Huffman dalam \textit{Security} Dokumen \cite{muryanah2023} & Pengamanan dokumen dan ukuran berkas & Blowfish, Huffman, dan LSB & Ukuran turun berkat kompresi; cipher tidak dimodifikasi \\ \hline
+    4. & Alanzy dkk. (2023): \textit{Image Steganography Using LSB and Hybrid Encryption Algorithms} \cite{alanzy2023} & Keamanan LSB dengan enkripsi berlapis & \textit{Multi-Level Steganography}, AES dan Blowfish, citra kunci & PSNR tinggi, MSE rendah; cipher tidak dimodifikasi \\ \hline
+    5. & Rivaldo dkk. (2021): Pengamanan Pesan Menggunakan Metode MLSB, PRNG, dan Kompresi File dengan Algoritma RLE pada File Audio \cite{rivaldo2021} & Pengamanan pesan pada berkas audio & LSB acak PRNG \textit{Multiply with Carry} dan RLE & RLE tidak efisien; tanpa cipher \\ \hline
+    6. & Singh dkk. (2025): \textit{Enhanced Edge-Based Steganography Using Image Segmentation and Random LSB Substitution} \cite{singh2025} & Pemilihan lokasi sisip LSB pada citra & Segmentasi, Canny, PRNG berbenih 128 bit & SSIM di atas 0,99; fokus pada lokasi, tanpa cipher \\ \hline
+    7. & Njoum dkk. (2024): \textit{High-Secured Image LSB Steganography Using AVL-Tree with Random RGB Channel Substitution} \cite{njoum2024} & Keamanan penyisipan LSB pada citra & \textit{AVL-Tree} dan pemilihan kanal RGB acak & Pemulihan tanpa kunci stego maupun kriptografi \\ \hline
+\end{longtable}
+\endgroup
