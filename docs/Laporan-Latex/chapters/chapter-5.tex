@@ -1,0 +1,19 @@
+\newpage
+\chapter{KESIMPULAN DAN SARAN} \label{Bab V}
+
+\section{Kesimpulan}
+\label{sec:kesimpulan}
+Berdasarkan hasil perancangan, implementasi, dan pengujian, diperoleh kesimpulan berikut.
+\begin{enumerate}[noitemsep]
+    \item \textbf{Rotasi pada fungsi $F$ (RM1).} Rotasi melingkar ke kiri sebesar $P_i \,\&\, \text{0x1F}$ bit dapat diterapkan pada fungsi $F$ tanpa merusak dekripsi, termasuk pada ekspansi kunci. Hal ini dibuktikan oleh pemulihan sempurna pada 4 teks uji, 6 format \textit{plaintext}, dan 9 panjang kunci pada kedua varian.
+    \item \textbf{Satu kunci untuk dua lapisan (RM2).} \textit{Seed} posisi penyisipan yang diturunkan dari SHA-256 atas kunci enkripsi membuat satu kunci cukup untuk kedua lapisan. Seluruh pesan uji pulih pada citra \textit{lossless}, kunci yang salah ditolak, dan citra JPEG gagal diekstrak.
+    \item \textbf{Perbandingan dengan Blowfish standar (RM3).} Pada 100 kunci acak dan 320.000 sampel, \textit{Avalanche Effect} Modified (49,99\%) dan Standar (50,01\%) sama-sama mendekati 50\%, dan selisihnya tidak signifikan ($p = 0{,}114$). Selisih +1,20 poin pada uji satu blok ternyata hanya fluktuasi sampel. Waktu ekspansi kunci dan enkripsi Modified sekitar 1,3--1,4 kali lebih lama. PSNR citra stego $256 \times 256$ berkisar 68,03--84,83 dB, jauh di atas ambang 40 dB. Jadi, modifikasi ini layak dan tidak merugikan difusi, tetapi tidak terbukti meningkatkannya.
+\end{enumerate}
+
+\section{Saran}
+\begin{enumerate}[noitemsep]
+    \item Mengganti mode ECB dengan mode yang memakai IV (misalnya CBC atau CTR), karena ECB membuat blok identik menghasilkan \textit{ciphertext} identik.
+    \item Menambahkan kriptanalisis diferensial dan linier serta uji keacakan keluaran (misalnya rangkaian uji NIST), karena \textit{Avalanche Effect} saja tidak cukup untuk menilai apakah rotasi dinamis memberi manfaat keamanan.
+    \item Menambahkan steganalisis (misalnya \textit{chi-square} dan RS \textit{analysis}) dan menguji ketahanan terhadap \textit{noise}, pemotongan, serta kompresi.
+    \item Memakai PRNG yang aman secara kriptografis dan menurunkan kunci enkripsi serta \textit{seed} posisi secara terpisah dengan fungsi penurunan kunci, serta menyimpan penanda varian pada \textit{header} agar tidak bergantung pada deteksi heuristik.
+\end{enumerate}
