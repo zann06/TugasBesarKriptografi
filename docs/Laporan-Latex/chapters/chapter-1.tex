@@ -1,0 +1,39 @@
+\newpage
+\chapter{PENDAHULUAN} \label{Bab I}
+
+\section{Latar Belakang}
+
+Pesan teks yang dikirim lewat jaringan terbuka menghadapi dua risiko sekaligus: isinya bisa disadap, dan keberadaannya bisa diketahui. Kriptografi menjawab risiko pertama dengan mengubah pesan menjadi \textit{ciphertext} \cite{shannon1949}, sedangkan steganografi menjawab risiko kedua dengan menyembunyikan pesan di dalam media lain seperti citra digital \cite{chan2004}. Keduanya punya celah kalau dipakai sendiri-sendiri. \textit{Ciphertext} terlihat seperti derau acak sehingga mengundang kecurigaan, sedangkan steganografi tidak melindungi isi pesan begitu keberadaannya diketahui. Karena itu pesan lazim dienkripsi lebih dulu, lalu \textit{ciphertext}-nya disisipkan ke dalam citra.
+
+Blowfish \cite{schneier1994} sering dipilih sebagai lapisan enkripsi karena cepat, kuncinya fleksibel, dan strukturnya sederhana: jaringan Feistel 16 ronde dengan blok 64 bit. Fungsi $F$ adalah bagian yang memuat \textit{S-Box} dan operasi tidak linear pada tiap ronde, sehingga bagian inilah yang paling sering dimodifikasi. Pada sisi steganografi, LSB dipakai karena perubahan pikselnya paling kecil \cite{chan2004}, tetapi penyisipan berurutan menempati piksel secara teratur dan polanya mudah ditebak.
+
+Penelitian terdahulu memperlihatkan tiga celah. Pertama, modifikasi fungsi $F$ oleh Quilala dan Quilala \cite{quilala2021} memakai rotasi tetap yang tidak bergantung pada kunci ronde, sedangkan Adeniyi dkk. \cite{adeniyi2022} justru melaporkan penurunan \textit{Avalanche Effect}. Kedua, penggabungan Blowfish dengan LSB oleh Muryanah dan Rahmawati \cite{muryanah2023} tidak mengubah struktur cipher sama sekali, dan efisiensi yang dilaporkan berasal dari kompresi. Ketiga, LSB acak oleh Rivaldo dkk. \cite{rivaldo2021} dan Singh dkk. \cite{singh2025} berdiri sebagai lapisan tersendiri dan tidak melaporkan cipher untuk melindungi isi pesan, sehingga pengguna harus mengelola dua rahasia atau isi pesan tidak terlindungi. Kajian lengkapnya ada pada Bab \ref{Bab II}.
+
+Celah tersebut perlu ditutup karena pada sistem berlapis, satu lapisan yang lemah menurunkan keamanan keseluruhan. Penelitian ini mengusulkan sistem dua lapisan yang dikendalikan satu kunci. Lapisan pertama memodifikasi fungsi $F$ Blowfish dengan rotasi melingkar ke kiri sebesar $r = P_i \,\&\, \text{0x1F}$ bit, yang mengikuti sub-kunci ronde. Lapisan kedua menyisipkan \textit{ciphertext} dengan \textit{Key-Based Random LSB}, dengan urutan posisi diturunkan dari \textit{hash} SHA-256 atas kunci yang sama. Dari rancangan ini disusun tiga rumusan masalah berikut, yang dijawab pada Subbab \ref{sec:kesimpulan}.
+
+\section{Rumusan Masalah}
+\label{sec:rumusan-masalah}
+\begin{enumerate}[noitemsep]
+    \item Bagaimana merancang rotasi bit melingkar pada fungsi $F$ Blowfish yang besarnya mengikuti sub-kunci ronde tanpa merusak proses dekripsi?
+    \item Bagaimana menyisipkan \textit{ciphertext} ke dalam citra dengan posisi yang diturunkan dari kunci enkripsi yang sama, sehingga cukup satu kunci untuk dua lapisan?
+    \item Bagaimana perbandingan \textit{Avalanche Effect}, waktu proses, serta kualitas citra stego (MSE dan PSNR) antara \textit{Modified Blowfish} dan Blowfish standar?
+\end{enumerate}
+
+\section{Tujuan Penelitian}
+\label{sec:tujuan}
+\begin{enumerate}[noitemsep]
+    \item Merancang dan mengimplementasikan rotasi melingkar ke kiri $r = P_i \,\&\, \text{0x1F}$ pada fungsi $F$ Blowfish, dengan indikator enkripsi--dekripsi pada pesan uji 5, 49, 139, dan 500 karakter memulihkan \textit{plaintext} yang sama persis (keberhasilan 100\%).
+    \item Mengimplementasikan penyisipan \textit{Key-Based Random LSB} dengan \textit{seed} SHA-256 dari kunci enkripsi, dengan indikator keempat pesan uji pulih pada ekstraksi dan kunci yang salah ditolak.
+    \item Menganalisis perbandingan \textit{Avalanche Effect} terhadap nilai ideal 50\%, waktu proses, serta MSE dan PSNR citra stego $256 \times 256$ piksel, dengan indikator rata-rata \textit{Avalanche Effect} kedua varian berada pada 40--60\% (diuji pada 100 kunci acak) dan PSNR di atas 40 dB.
+\end{enumerate}
+
+\section{Batasan Masalah}
+\label{sec:batasan}
+\begin{enumerate}[noitemsep]
+    \item Pesan berupa teks UTF-8, diuji pada panjang 5, 49, 139, dan 500 karakter.
+    \item Blowfish memakai blok 64 bit, 16 ronde, mode ECB, \textit{padding} PKCS\#7, dan kunci 1--56 byte. Mode operasi lain, IV, autentikasi integritas, dan pertukaran kunci tidak dibahas.
+    \item Modifikasi hanya berupa rotasi melingkar ke kiri pada keluaran fungsi $F$, termasuk saat ekspansi kunci. Struktur Feistel dan tahapan lain mengikuti Blowfish standar.
+    \item Citra penampung berformat lossless (PNG atau BMP) dan diproses sebagai RGB. Penyisipan 1 bit LSB per kanal warna, dengan header panjang 32 bit.
+    \item Analisis keamanan formal (kriptanalisis diferensial dan linier) serta steganalisis seperti \textit{chi-square} tidak dilakukan.
+    \item Ketahanan citra stego hanya diuji pada penyimpanan ulang format \textit{lossless}. Ketahanan terhadap \textit{noise}, pemotongan, dan kompresi \textit{lossy} tidak dibahas.
+\end{enumerate}
