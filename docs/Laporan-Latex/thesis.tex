@@ -1,0 +1,135 @@
+% !TeX root = thesis.tex
+%--------------------------------------------------------------------%
+%
+% Laporan Tugas Besar Kriptografi, Teknik Informatika ITERA.
+% Format penulisan mengikuti Template TA LaTeX Teknik Informatika ITERA
+% (versi UNESCO 155 x 230 mm). Struktur laporan mengikuti
+% Spesifikasi Tugas Besar Kriptografi Semester Ganjil 2026/2027.
+%
+% Cara kompilasi (backend=bibtex, seperti template asli):
+%   pdflatex -> bibtex -> pdflatex -> pdflatex
+%
+%--------------------------------------------------------------------%
+
+% Set jenis dokumen
+\documentclass[article]{report}
+\usepackage[paperwidth=155mm, % Setting layout kertas UNESCO (155 x 230 mm)
+			paperheight=230mm,
+			top=2cm, 
+			bottom=2cm, 
+			left=2cm,
+			right=2cm, 
+			includefoot, 
+			heightrounded, 
+			bindingoffset=0.5cm]
+			{geometry} 
+
+\input{config/config.sty} % Import konfigurasi laporan
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric} % Untuk diagram pada Bab III
+\tikzset{ % Gaya diagram alir (flowchart)
+    fc/.style={font=\scriptsize, align=center, draw, inner sep=3pt},
+    term/.style={fc, rounded corners=8pt, fill=gray!12, minimum height=0.6cm, text width=2.2cm},
+    proc/.style={fc, rectangle, fill=white, minimum height=0.65cm, text width=5.2cm},
+    modp/.style={proc, fill=blue!12, thick},
+    io/.style={fc, trapezium, trapezium left angle=72, trapezium right angle=108, fill=gray!6, minimum height=0.65cm, text width=4.2cm},
+    dec/.style={fc, diamond, aspect=3, fill=yellow!14, inner sep=0pt, text width=3.0cm},
+    err/.style={fc, rounded corners=8pt, fill=red!10, text width=2.4cm, minimum height=0.6cm},
+    fa/.style={-{Stealth[length=2mm]}, thick}
+}
+\setlength{\cftchapnumwidth}{3.6em} % Lebar nomor bab di Daftar Isi agar "BAB III" tidak menempel pada judul
+
+\bibliography{references.bib} % Import list Daftar Pustaka
+
+\begin{document}
+
+    %----------------------------------------------------------------%
+    % Konfigurasi Informasi Laporan
+    %----------------------------------------------------------------%
+    
+    % Judul laporan (akan ditulis dengan huruf kapital pada cover)
+    \title{Pengamanan Pesan Teks Menggunakan Modifikasi Algoritma Blowfish Berbasis Rotasi Bit Dinamis dan Steganografi Key-Based Random LSB}
+    
+	\sloppy % mencegah text overflow
+    \pagenumbering{roman}
+    \setcounter{page}{1} % Sampul bernomor i
+
+	%----------------------------------------------------------------%
+	% Cover
+	%----------------------------------------------------------------%
+	\input{chapters/cover-hard}
+
+    %----------------------------------------------------------------%
+    % Aktivasi twoside (margin gutter 0.5 cm) & nomor halaman selang-seling
+    %----------------------------------------------------------------%
+    \clearpage
+	\newgeometry{
+		top=2cm,
+		bottom=2cm,
+		left=2cm,
+		right=2cm,
+		includefoot,
+		heightrounded,
+		bindingoffset=0.5cm,
+		twoside % Agar halaman diset akan bolak-balik
+	}
+    \pagestyle{alternatingstyle}
+
+    %----------------------------------------------------------------%
+    % Daftar Isi
+    %----------------------------------------------------------------%    
+	\phantomsection% 
+	\addcontentsline{toc}{chapter}{DAFTAR ISI}
+	\tableofcontents
+	% Daftar tabel, gambar, rumus, dan kode bersifat opsional. Spesifikasi
+	% hanya mewajibkan Cover dan Daftar Isi. Hapus tanda % untuk mengaktifkan.
+	% \phantomsection\addcontentsline{toc}{chapter}{DAFTAR TABEL}\listoftables
+	% \phantomsection\addcontentsline{toc}{chapter}{DAFTAR GAMBAR}\listoffigures
+	% \phantomsection\addcontentsline{toc}{chapter}{DAFTAR RUMUS}\listofmyequations
+	% \phantomsection\addcontentsline{toc}{chapter}{DAFTAR KODE}\lstlistoflistings
+	\pagebreak
+
+    %----------------------------------------------------------------%
+    % Konfigurasi Bab
+    %----------------------------------------------------------------%
+    \renewcommand{\chaptername}{BAB}
+    % Bab: Romawi
+    \renewcommand{\thechapter}{\Roman{chapter}}
+    % Sub-bab: Arab
+    \renewcommand\thesection{\arabic{chapter}.\arabic{section}}
+    % Reset penomoran halaman menjadi 1
+    \setcounter{page}{1}
+    \pagenumbering{arabic}    
+    \justifying
+    % Mulai selang-seling halaman
+    \forceoddpage
+    \cleardoublepage
+    \pagestyle{alternatingstyle}
+
+    %----------------------------------------------------------------%
+    % Bab I - Bab V (sesuai spesifikasi tugas besar)
+    %----------------------------------------------------------------%
+    \input{chapters/chapter-1} % Pendahuluan
+    \input{chapters/chapter-2} % Landasan Teori dan Tinjauan Pustaka
+    \input{chapters/chapter-3} % Metodologi Penelitian
+    \input{chapters/chapter-4} % Hasil dan Pembahasan
+    \input{chapters/chapter-5} % Kesimpulan dan Saran
+
+	%----------------------------------------------------------------%
+    % Daftar Pustaka
+    %----------------------------------------------------------------%
+    \newpage
+    \phantomsection% 
+    \addcontentsline{toc}{chapter}{DAFTAR PUSTAKA}
+    \printbibliography[title={Daftar Pustaka}]
+
+	%----------------------------------------------------------------%
+    % Lampiran
+    %----------------------------------------------------------------%
+    \newpage
+    \appendix
+    \addcontentsline{toc}{chapter}{LAMPIRAN}
+    \chapter*{Lampiran}
+    \renewcommand\thesection{\Alph{section}}
+    \input{chapters/appendix}
+    %----------------------------------------------------------------%
+\end{document}
