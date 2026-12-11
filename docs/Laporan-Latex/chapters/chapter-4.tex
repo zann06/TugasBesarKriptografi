@@ -1,0 +1,325 @@
+\newpage
+\chapter{HASIL DAN PEMBAHASAN} \label{Bab IV}
+
+\section{Penjelasan Program dan Source Code}
+Bagian ini menelusuri kode menurut alur algoritma pada Subbab \ref{sec:rancangan-algoritma}: modifikasi fungsi $F$, proses cipher, penyisipan LSB, lalu perhitungan metrik. Setiap potongan hanya memuat bagian inti.
+
+\subsection{Modifikasi Fungsi Ronde \texorpdfstring{$F$}{F}}
+Fungsi \texttt{rotl32} dan \texttt{\_f} pada Gambar \ref{fig:kode-f} adalah satu-satunya tempat modifikasi. \texttt{rotl32} memutar integer 32 bit ke kiri tanpa membuang bit. Fungsi \texttt{\_f} lebih dulu menghitung $F$ standar (baris 203--204), lalu bila \textit{flag} \texttt{modified} aktif, hasilnya diputar sebanyak \texttt{round\_key \& 0x1F}. Bila \textit{flag} mati, fungsi mengembalikan hasil standar, sehingga satu kelas melayani kedua varian.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.70\textwidth]{figure/kode-01-fungsi-f.png}
+    \caption{Fungsi \texttt{rotl32} dan \texttt{\_f} pada \texttt{modified\_\allowbreak blowfish.py}}
+    \label{fig:kode-f}
+\end{figure}
+
+\subsection{Proses Cipher}
+\textbf{\textit{Padding}.} Gambar \ref{fig:kode-padding} menambahkan 1--8 byte yang masing-masing bernilai sama dengan jumlah byte tambahan, sehingga panjang data selalu kelipatan 8. Saat dekripsi, nilai \textit{padding} divalidasi sebelum dibuang. Validasi ini juga menjadi dasar penolakan kunci yang salah.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.70\textwidth]{figure/kode-04-padding.png}
+    \caption{Fungsi \textit{padding} dan \textit{unpadding} PKCS\#7}
+    \label{fig:kode-padding}
+\end{figure}
+
+\textbf{Jaringan Feistel.} Gambar \ref{fig:kode-feistel} menunjukkan 16 ronde enkripsi yang memakai $P_i$ untuk XOR dan sebagai argumen rotasi. Pada dekripsi, urutan sub-kunci dibalik, tetapi ronde yang memproses $P_i$ memakai $P_{i-2}$ untuk menentukan rotasi, sehingga rotasi tiap ronde sama dengan saat enkripsi.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.58\textwidth]{figure/kode-02-feistel.png}
+    \caption{Enkripsi dan dekripsi blok pada jaringan Feistel 16 ronde}
+    \label{fig:kode-feistel}
+\end{figure}
+
+\textbf{Ekspansi kunci.} Gambar \ref{fig:kode-ekspansi} meng-XOR byte kunci ke \textit{P-array}, lalu mengenkripsi blok nol berulang kali untuk mengganti seluruh \textit{P-array} dan \textit{S-Box}. Karena enkripsi tersebut memanggil \texttt{\_f}, rotasi ikut berlaku di tahap ini, dan itulah sebabnya kedua varian punya tabel akhir yang berbeda untuk kunci yang sama.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.58\textwidth]{figure/kode-03-ekspansi-kunci.png}
+    \caption{Inisialisasi dan ekspansi kunci pada \texttt{BlowfishCipher}}
+    \label{fig:kode-ekspansi}
+\end{figure}
+
+\subsection{Steganografi Key-Based Random LSB}
+\textbf{\textit{Seed} dan indeks.} Gambar \ref{fig:kode-seed} mengubah kunci menjadi \textit{seed} lewat SHA-256, lalu mengacak indeks subpiksel dengan \textit{Fisher--Yates} parsial. Hanya sebanyak bit yang dibutuhkan yang diacak, sehingga cepat pada citra besar dan tidak ada indeks yang berulang.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.70\textwidth]{figure/kode-05-seed-indeks.png}
+    \caption{Fungsi \texttt{derive\_seed} dan \texttt{\_generate\_random\_indices}}
+    \label{fig:kode-seed}
+\end{figure}
+
+\textbf{Penyisipan.} Gambar \ref{fig:kode-embed} menyusun \textit{payload} berupa \textit{header} 32 bit dan \textit{ciphertext}, memeriksa kapasitas, lalu mengganti bit terendah subpiksel pada setiap indeks. Jika kapasitas tidak cukup, fungsi menolak dengan galat.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.70\textwidth]{figure/kode-06-embed.png}
+    \caption{Fungsi \texttt{embed\_lsb}}
+    \label{fig:kode-embed}
+\end{figure}
+
+\textbf{Ekstraksi.} Gambar \ref{fig:kode-extract} membaca 32 bit pertama untuk mengetahui panjang, memvalidasinya terhadap kapasitas, lalu membaca sisa bit. Kunci yang salah menghasilkan indeks lain, sehingga nilai panjang tidak masuk akal dan ekstraksi ditolak sebelum dekripsi.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.70\textwidth]{figure/kode-07-extract.png}
+    \caption{Fungsi \texttt{extract\_lsb}}
+    \label{fig:kode-extract}
+\end{figure}
+
+\subsection{Perhitungan Metrik}
+Gambar \ref{fig:kode-metrik} memuat perhitungan MSE dan PSNR (\ref{eq:mse} dan \ref{eq:psnr}) serta fungsi jarak Hamming yang menjadi dasar perhitungan \textit{Avalanche Effect} (\ref{eq:avalanche}). Fungsi-fungsi ini dipanggil oleh \texttt{app.py}, yang menjalankan kedua varian pada setiap permintaan pengirim.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.70\textwidth]{figure/kode-08-metrik.png}
+    \caption{Fungsi metrik pada \texttt{metrics.py}}
+    \label{fig:kode-metrik}
+\end{figure}
+
+\section{Hasil Running Program}
+Aplikasi dijalankan pada server Flask lokal. Tangkapan layar memakai pesan uji \texttt{"Rahasia negara ada di balik piksel ini."} (39 karakter), kunci 21 byte, dan citra penampung \texttt{pemandangan-senja.png} berukuran $900 \times 600$ piksel.
+
+\textbf{Catatan.} Tangkapan layar diambil sebelum satu nilai \textit{S-Box} pada \texttt{modified\_\allowbreak blowfish.py} dikoreksi. Karena itu, nilai yang tampil di layar (\textit{ciphertext} heksadesimal, PSNR 87,70 dan 87,97 dB, serta 179 piksel berubah) mencerminkan \textit{build} lama dan tidak dihitung ulang, sebab citra penampung tidak tersedia di repositori. Tangkapan layar dipakai sebagai bukti alur dan antarmuka, sedangkan seluruh angka pada Subbab \ref{sec:hasil-pengujian} berasal dari pengukuran ulang.
+
+\subsection{Halaman Awal dan Pengisian Data}
+Gambar \ref{fig:web-awal} memperlihatkan tiga tab (Pengirim, Penerima, Pembanding). Formulir Pengirim berisi kotak pesan, kotak kunci, pemilih algoritma, dan area unggah citra.
+
+\begin{figure}[!htbp]
+    \centering
+    \begin{subfigure}[t]{0.47\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/web-01-halaman-awal.png}
+        \caption{Halaman awal}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.47\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/web-02-form-terisi.png}
+        \caption{Formulir terisi}
+    \end{subfigure}
+    \caption{Halaman awal dan pengisian data pada tab Pengirim}
+    \label{fig:web-awal}
+\end{figure}
+
+\subsection{Enkripsi dan Penyisipan}
+Gambar \ref{fig:web-enkripsi} menampilkan hasil untuk varian Modified. Pesan 39 karakter menghasilkan \textit{ciphertext} 40 byte (5 blok setelah \textit{padding}), disisipkan sebagai 352 bit ($32 + 40 \times 8$), atau 0,0217\% dari kapasitas citra. Pratinjau stego tampak identik dengan aslinya secara kasat mata. Panel bawah membandingkan varian Standar dan Modified pada panjang \textit{ciphertext}, waktu, MSE, PSNR, dan \textit{Avalanche Effect}.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.44\textwidth]{figure/web-03-hasil-enkripsi.png}
+    \caption{Hasil enkripsi dan penyisipan varian Modified}
+    \label{fig:web-enkripsi}
+\end{figure}
+
+\subsection{Ekstraksi dan Dekripsi}
+Pada tab Penerima (Gambar \ref{fig:web-dekripsi}), citra stego dan kunci yang sama menghasilkan \textit{ciphertext} yang diekstrak dan pesan asli yang identik karakter demi karakter. Algoritma tidak dipilih pengguna: server mencoba varian Modified lalu Standar, dan memilih yang menghasilkan \textit{padding} PKCS\#7 valid serta teks UTF-8 yang terbaca. Citra pada gambar ini berasal dari varian Standar, sehingga labelnya \textbf{Blowfish Standar}. Deteksi ini heuristik: validasi \textit{padding} bisa kebetulan lolos dengan peluang sekitar 1/256 pada varian yang salah.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.44\textwidth]{figure/web-06-hasil-dekripsi.png}
+    \caption{Hasil ekstraksi dan dekripsi pada tab Penerima}
+    \label{fig:web-dekripsi}
+\end{figure}
+
+\subsection{Perbandingan Citra}
+Tab Pembanding (Gambar \ref{fig:web-banding}) menampilkan citra asli, citra stego, dan peta selisih beserta PSNR, MSE, serta jumlah piksel berubah. Selisih maksimum per subpiksel selalu 1, dan titik berubah tersebar tidak beraturan, sesuai penyisipan acak berbasis kunci. Pengamatan visual ini bukan pengganti steganalisis, yang tidak dilakukan (Subbab \ref{sec:batasan}).
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.44\textwidth]{figure/web-07-pembanding.png}
+    \caption{Perbandingan citra asli dan citra stego beserta peta selisih}
+    \label{fig:web-banding}
+\end{figure}
+
+\section{Hasil Pengujian dan Analisis}
+\label{sec:hasil-pengujian}
+Pengujian dijalankan dengan \texttt{test\_lengkap.py}, \texttt{test\_evaluation.py}, dan \texttt{uji\_avalanche\_multi.py} sesuai skenario pada Tabel \ref{tab:skenario}. Dua skrip pertama menghasilkan \textbf{31 dari 31 uji lulus}, dan uji statistik pada skrip ketiga dilaporkan pada Subbab \ref{ssec:hasil-ae}. Sebagai validasi dasar, varian Standar dicocokkan dengan dua vektor uji Blowfish baku (kunci \texttt{0000000000000000} menghasilkan \texttt{4EF997456198DD78}, dan kunci \texttt{FEDCBA9876543210} dengan \textit{plaintext} \texttt{0123456789ABCDEF} menghasilkan \texttt{0ACEAB0FC6A0A28D}), dan keduanya cocok. Hasil ini menunjukkan implementasi dasar sudah benar sebelum modifikasi dinilai.
+
+\subsection{Keutuhan Data (U1--U3)}
+Tabel \ref{tab:pipeline} menunjukkan seluruh teks uji pulih sempurna pada kedua varian melalui alur penuh (enkripsi, sisip, ekstrak, dekripsi) pada citra $256 \times 256$. \textit{Ciphertext} yang dihasilkan sama panjangnya pada kedua varian, yaitu panjang \textit{plaintext} dibulatkan ke atas ke kelipatan 8 ditambah satu blok \textit{padding} bila sudah kelipatan 8. Perhitungan manual pada Subbab \ref{ssec:manual} juga diverifikasi: 16 ronde enkripsi dan 16 ronde dekripsi dihitung ulang langkah demi langkah dengan fungsi $F$ yang sama, menghasilkan \textit{ciphertext} \texttt{CF5EB1C46A7CD075} dan memulihkan blok \texttt{48616C6F04040404}.
+
+\begingroup
+\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\baselinestretch}{1.15}\selectfont
+\begin{longtable}{|r|r|c|c|c|c|c|}
+    \caption{Hasil \textit{Round-Trip} dan Kualitas Citra pada Citra $256 \times 256$}
+    \label{tab:pipeline}\\
+    \hline
+    \multirow{2}{*}{\textbf{Teks (kar.)}} & \multirow{2}{*}{\textbf{CT (B)}} & \multicolumn{2}{c|}{\textbf{MSE}} & \multicolumn{2}{c|}{\textbf{PSNR (dB)}} & \multirow{2}{*}{\textbf{Status}} \\ \cline{3-6}
+     &  & \textbf{Std} & \textbf{Mod} & \textbf{Std} & \textbf{Mod} & \\ \hline
+    \endfirsthead
+    \hline
+    \multirow{2}{*}{\textbf{Teks (kar.)}} & \multirow{2}{*}{\textbf{CT (B)}} & \multicolumn{2}{c|}{\textbf{MSE}} & \multicolumn{2}{c|}{\textbf{PSNR (dB)}} & \multirow{2}{*}{\textbf{Status}} \\ \cline{3-6}
+     &  & \textbf{Std} & \textbf{Mod} & \textbf{Std} & \textbf{Mod} & \\ \hline
+    \endhead
+    5   & 8   & 0,000198 & 0,000214 & 85,16 & 84,83 & Valid \\ \hline
+    49  & 56  & 0,001160 & 0,001165 & 77,49 & 77,47 & Valid \\ \hline
+    139 & 144 & 0,002747 & 0,003052 & 73,74 & 73,29 & Valid \\ \hline
+    500 & 504 & 0,010234 & 0,010239 & 68,03 & 68,03 & Valid \\ \hline
+\end{longtable}
+\endgroup
+
+Variasi format \textit{plaintext} (Tabel \ref{tab:format-teks}) juga pulih byte demi byte. Teks Unicode dan emoji memakai lebih banyak byte per karakter, sehingga \textit{ciphertext}-nya lebih panjang. Byte NUL tidak memotong pesan karena panjang disimpan pada \textit{header}.
+
+\begingroup
+\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\baselinestretch}{1.15}\selectfont
+\begin{longtable}{|l|r|r|r|c|}
+    \caption{Variasi Format \textit{Plaintext} (kedua varian)}
+    \label{tab:format-teks}\\
+    \hline
+    \textbf{Format} & \textbf{Karakter} & \textbf{Byte} & \textbf{CT (B)} & \textbf{Pulih} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{Format} & \textbf{Karakter} & \textbf{Byte} & \textbf{CT (B)} & \textbf{Pulih} \\ \hline
+    \endhead
+    ASCII polos & 10 & 10 & 16 & Ya \\ \hline
+    UTF-8 multibyte & 19 & 28 & 32 & Ya \\ \hline
+    Emoji 4 byte & 20 & 80 & 88 & Ya \\ \hline
+    Mengandung NUL & 5 & 5 & 8 & Ya \\ \hline
+    Baris baru dan tab & 17 & 17 & 24 & Ya \\ \hline
+    Karakter khusus & 31 & 31 & 32 & Ya \\ \hline
+\end{longtable}
+\endgroup
+
+Pada pengujian panjang kunci, sembilan variasi (1, 2, 3, 4, 8, 16, 21, 32, dan 56 byte) semuanya pulih dengan \textit{ciphertext} yang unik pada kedua varian (9 dari 9). Kunci 0 byte dan 57 byte ditolak dengan \texttt{ValueError}.
+
+\subsection{Penolakan Masukan (U4--U5)}
+Ekstraksi dengan kunci yang salah ditolak dengan \texttt{ValueError}, dan dekripsi dengan kunci yang salah tidak menghasilkan \textit{plaintext} pada kedua varian. Pada \texttt{test\_evaluation.py}, pesan yang tampil adalah "Pesan tidak ditemukan atau kunci rahasia salah". Pada kapasitas, citra $64 \times 64$ menampung paling banyak 1.532 byte: \textit{payload} 1.008 byte diterima, sedangkan 1.608 byte ditolak dengan pesan kapasitas tidak mencukupi.
+
+\subsection{Format Berkas dan Kualitas Citra (U6, U9)}
+Tabel \ref{tab:format-berkas} menunjukkan pesan hanya bertahan pada format \textit{lossless}. JPEG gagal diekstrak, padahal PSNR sebelum disimpan terlihat tinggi (81,34 dB). Ini menegaskan bahwa PSNR yang tinggi tidak menjamin pesan bertahan, karena kompresi \textit{lossy} mengubah LSB.
+
+\begingroup
+\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\baselinestretch}{1.15}\selectfont
+\begin{longtable}{|l|c|l|}
+    \caption{Ketahanan terhadap Penyimpanan Ulang Citra Stego}
+    \label{tab:format-berkas}\\
+    \hline
+    \textbf{Format} & \textbf{PSNR (dB)} & \textbf{Ekstraksi setelah simpan--muat} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{Format} & \textbf{PSNR (dB)} & \textbf{Ekstraksi setelah simpan--muat} \\ \hline
+    \endhead
+    PNG & 80,94 & Pulih \\ \hline
+    BMP & 80,94 & Pulih \\ \hline
+    WEBP \textit{lossless} & 80,94 & Pulih \\ \hline
+    TIFF & 80,94 & Pulih \\ \hline
+    JPEG \textit{lossy} & 81,34 & Gagal (\texttt{ValueError}) \\ \hline
+\end{longtable}
+\endgroup
+
+Pengaruh ukuran citra pada Tabel \ref{tab:ukuran}: semakin besar citra, semakin kecil proporsi subpiksel yang berubah, sehingga PSNR naik dari 68,69 dB ($64 \times 64$) menjadi 91,44 dB ($1024 \times 768$). Seluruhnya melampaui ambang 40 dB.
+
+\begingroup
+\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\baselinestretch}{1.15}\selectfont
+\begin{longtable}{|l|r|r|r|r|}
+    \caption{Kualitas Citra Stego menurut Ukuran Citra}
+    \label{tab:ukuran}\\
+    \hline
+    \textbf{Ukuran} & \textbf{Kapasitas (bit)} & \textbf{Maks (B)} & \textbf{MSE} & \textbf{PSNR (dB)} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{Ukuran} & \textbf{Kapasitas (bit)} & \textbf{Maks (B)} & \textbf{MSE} & \textbf{PSNR (dB)} \\ \hline
+    \endhead
+    $64 \times 64$ & 12.288 & 1.532 & 0,008789 & 68,69 \\ \hline
+    $128 \times 128$ & 49.152 & 6.140 & 0,002401 & 74,33 \\ \hline
+    $256 \times 256$ & 196.608 & 24.572 & 0,000524 & 80,94 \\ \hline
+    $512 \times 512$ & 786.432 & 98.300 & 0,000136 & 86,79 \\ \hline
+    $1024 \times 768$ & 2.359.296 & 294.908 & 0,000047 & 91,44 \\ \hline
+\end{longtable}
+\endgroup
+
+\subsection{\textit{Avalanche Effect} dan Sensitivitas Kunci (U7--U8)}
+\label{ssec:hasil-ae}
+Tabel \ref{tab:ae} memuat dua jenis pengukuran. Uji awal memakai satu kunci dan satu blok, sedangkan uji statistik memakai 100 kunci acak dan 50 blok per kunci (Subbab \ref{sec:rancangan-pengujian}). Pada uji awal, sensitivitas kunci membandingkan seluruh \textit{ciphertext} 48 byte (384 bit), sehingga simpangan bakunya lebih kecil (ideal 2,55\%) dibanding uji statistik yang membandingkan satu blok 64 bit (ideal 6,25\%).
+
+\begingroup
+\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\baselinestretch}{1.15}\selectfont
+\begin{longtable}{|l|l|r|c|r|r|r|r|r|}
+    \caption{\textit{Avalanche Effect} dan Sensitivitas Kunci (\%)}
+    \label{tab:ae}\\
+    \hline
+    \textbf{Pengukuran} & \textbf{Varian} & \textbf{Sampel} & \textbf{Bit} & \textbf{Rata-rata} & \textbf{Simp. baku} & \textbf{Min} & \textbf{Maks} & \textbf{40--60\%} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{Pengukuran} & \textbf{Varian} & \textbf{Sampel} & \textbf{Bit} & \textbf{Rata-rata} & \textbf{Simp. baku} & \textbf{Min} & \textbf{Maks} & \textbf{40--60\%} \\ \hline
+    \endhead
+    AE awal & Standar & 64 & 64 & 49,05 & 6,42 & 32,81 & 60,94 & -- \\ \hline
+    AE awal & Modified & 64 & 64 & 50,24 & 6,35 & 37,50 & 68,75 & -- \\ \hline
+    AE statistik & Standar & 320.000 & 64 & 50,01 & 6,26 & 21,88 & 76,56 & 89,58 \\ \hline
+    AE statistik & Modified & 320.000 & 64 & 49,99 & 6,24 & 23,44 & 78,13 & 89,77 \\ \hline
+    Sens. awal & Standar & 168 & 384 & 50,23 & 2,43 & 44,01 & 55,73 & -- \\ \hline
+    Sens. awal & Modified & 168 & 384 & 50,09 & 2,40 & 44,79 & 57,03 & -- \\ \hline
+    Sens. statistik & Standar & 12.800 & 64 & 49,99 & 6,20 & 25,00 & 71,88 & 90,09 \\ \hline
+    Sens. statistik & Modified & 12.800 & 64 & 49,98 & 6,25 & 28,13 & 75,00 & 89,40 \\ \hline
+\end{longtable}
+\endgroup
+
+Pada uji awal, Modified tampak lebih tinggi 1,20 poin (50,24\% berbanding 49,05\%). Pada uji statistik, selisih itu hilang. Tabel \ref{tab:ae-pasangan} menunjukkan selisih rata-rata per kunci hanya $-0{,}024$ poin dengan selang kepercayaan 95\% yang mencakup nol ($p = 0{,}114$), sehingga hipotesis nol tidak ditolak. Selisih awal +1,20 dengan demikian adalah fluktuasi pengambilan sampel dari satu kunci dan satu blok, bukan keunggulan Modified. Hal yang sama berlaku untuk sensitivitas kunci ($p = 0{,}941$).
+
+\begingroup
+\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\baselinestretch}{1.15}\selectfont
+\begin{longtable}{|l|r|c|r|r|}
+    \caption{Uji Berpasangan Modified Dikurangi Standar per Kunci ($n = 100$)}
+    \label{tab:ae-pasangan}\\
+    \hline
+    \textbf{Pengukuran} & \textbf{Selisih rata-rata} & \textbf{Selang 95\%} & \textbf{$t$} & \textbf{$p$} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{Pengukuran} & \textbf{Selisih rata-rata} & \textbf{Selang 95\%} & \textbf{$t$} & \textbf{$p$} \\ \hline
+    \endhead
+    \textit{Avalanche Effect} & $-0{,}024$ & $[-0{,}053;\ 0{,}006]$ & $-1{,}59$ & 0,114 \\ \hline
+    Sensitivitas kunci & $-0{,}006$ & $[-0{,}177;\ 0{,}164]$ & $-0{,}07$ & 0,941 \\ \hline
+\end{longtable}
+\endgroup
+
+Kedua varian juga sesuai dengan model bit yang berubah bebas (Subbab \ref{ssec:avalanche}). Simpangan baku 6,26 dan 6,24 mendekati nilai ideal 6,25, dan 89,4--90,1\% sampel berada pada 40--60\%, mendekati 89,7\% yang diharapkan secara teoretis untuk 64 bit. Jadi, rotasi dinamis tidak merusak difusi, tetapi juga tidak menambahnya, karena Blowfish standar sudah setara dengan cipher berdifusi ideal pada pengukuran ini. Berbeda dengan Adeniyi dkk. \cite{adeniyi2022} yang melaporkan penurunan AE pada modifikasi mereka, rotasi pada penelitian ini tidak menurunkan AE.
+
+\subsection{Waktu Proses (U10)}
+Waktu pada Tabel \ref{tab:waktu} adalah median dari beberapa puluh pengulangan dengan \texttt{time.perf\_counter}. Nilai absolutnya bergantung pada perangkat, sehingga rasionya yang lebih bermakna. Ekspansi kunci Modified sekitar 1,4 kali lebih lama, dan enkripsi sekitar 1,3--1,4 kali lebih lama. Ini sesuai analisis di Subbab \ref{sec:analisis}: tambahan satu operasi rotasi pada setiap dari 8.336 pemanggilan $F$ saat ekspansi kunci, serta pada setiap ronde saat enkripsi. Pada alur penuh dengan penyisipan LSB, waktu total hanya beberapa milidetik, dengan selisih kedua varian lebih kecil daripada variasi antar-percobaan.
+
+\begingroup
+\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\baselinestretch}{1.15}\selectfont
+\begin{longtable}{|l|r|r|r|}
+    \caption{Waktu Proses Median (ms)}
+    \label{tab:waktu}\\
+    \hline
+    \textbf{Proses} & \textbf{Standar} & \textbf{Modified} & \textbf{Rasio} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{Proses} & \textbf{Standar} & \textbf{Modified} & \textbf{Rasio} \\ \hline
+    \endhead
+    Ekspansi kunci & 2,86 & 3,94 & 1,38 \\ \hline
+    Enkripsi 49 karakter & 0,038 & 0,050 & 1,32 \\ \hline
+    Enkripsi 500 karakter & 0,330 & 0,463 & 1,40 \\ \hline
+\end{longtable}
+\endgroup
+
+\subsection{Rekapitulasi dan Pembahasan}
+Tabel \ref{tab:rekap} merangkum seluruh skenario. Semua kriteria lulus, tetapi maknanya berbeda. Skenario U1--U6 membuktikan kebenaran fungsional, yaitu rotasi dinamis tidak merusak dekripsi dan satu kunci mengendalikan kedua lapisan. Skenario U7--U10 bersifat kuantitatif: difusi setara Blowfish standar dan keduanya mendekati ideal, dengan biaya waktu sekitar 1,3--1,4 kali. Hasil ini menjawab RM3: rancangan ini layak dan tidak merugikan difusi, tetapi tidak terbukti meningkatkannya. Keterbatasan yang perlu diingat adalah mode ECB, tidak adanya steganalisis dan kriptanalisis, serta deteksi varian yang heuristik.
+
+\begingroup
+\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\baselinestretch}{1.15}\selectfont
+\begin{longtable}{|>{\RaggedRight\arraybackslash}p{0.8cm}|>{\RaggedRight\arraybackslash}p{2.5cm}|>{\RaggedRight\arraybackslash}p{4.5cm}|c|}
+    \caption{Rekapitulasi Hasil Pengujian}
+    \label{tab:rekap}\\
+    \hline
+    \textbf{No} & \textbf{Aspek} & \textbf{Hasil} & \textbf{Status} \\ \hline
+    \endfirsthead
+    \hline
+    \textbf{No} & \textbf{Aspek} & \textbf{Hasil} & \textbf{Status} \\ \hline
+    \endhead
+    U1 & \textit{Round-trip} & 4 teks uji pulih, 2 varian & Lulus \\ \hline
+    U2 & Format \textit{plaintext} & 6 format pulih byte per byte & Lulus \\ \hline
+    U3 & Panjang kunci & 9 panjang pulih; 0 dan 57 byte ditolak & Lulus \\ \hline
+    U4 & Kunci salah & Ditolak pada kedua varian & Lulus \\ \hline
+    U5 & Kapasitas & 1.008 B diterima; 1.608 B ditolak & Lulus \\ \hline
+    U6 & Format berkas & Pulih pada 4 format \textit{lossless}; JPEG gagal & Lulus \\ \hline
+    U7 & \textit{Avalanche Effect} & 50,01\% (Std) dan 49,99\% (Mod); selisih tidak signifikan ($p = 0{,}114$) & Lulus \\ \hline
+    U8 & Sensitivitas kunci & 49,99\% (Std) dan 49,98\% (Mod); selisih tidak signifikan ($p = 0{,}941$) & Lulus \\ \hline
+    U9 & Kualitas citra & PSNR 68,03--91,44 dB & Lulus \\ \hline
+    U10 & Waktu proses & Modified 1,3--1,4 kali Standar & Tercatat \\ \hline
+\end{longtable}
+\endgroup
