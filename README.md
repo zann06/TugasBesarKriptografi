@@ -1,417 +1,174 @@
 <div align="center">
 
-# 🔐 Tugas Besar Kriptografi
+# Lab Kriptografi
 
-**Pengamanan Pesan Teks menggunakan Modified Blowfish (Rotasi Bit Dinamis) & Steganografi Key-Based Random LSB pada Citra Digital**
+**Tugas Besar Kriptografi · Modified Blowfish dan Steganografi Citra**
 
-[![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/) [![Flask](https://img.shields.io/badge/Flask-3.0-000000?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/) [![NumPy](https://img.shields.io/badge/NumPy-1.24-013243?style=for-the-badge&logo=numpy&logoColor=white)](https://numpy.org/) [![Pillow](https://img.shields.io/badge/Pillow-10.0-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python-pillow.org/)
+Enkripsi pesan teks, sisipkan ciphertext ke citra dengan Key-Based Random LSB, lalu ukur perubahan pada citra hasil.
 
-[![Blowfish](https://img.shields.io/badge/Blowfish-Modified_ROTL32-2E7D32?style=for-the-badge&logo=letsencrypt&logoColor=white)](#metode) [![Steganografi](https://img.shields.io/badge/Steganografi-Random_LSB-6A1B9A?style=for-the-badge&logo=torproject&logoColor=white)](#metode) [![Lokal](https://img.shields.io/badge/Jalur-Flask_Lokal-455A64?style=for-the-badge&logo=linux&logoColor=white)](#cara-menjalankan-di-lokal) [![Lisensi](https://img.shields.io/badge/Lisensi-Akademik-8D6E63?style=for-the-badge&logo=academia&logoColor=white)](#lisensi)
+**[Buka demo GitHub Pages](https://zann06.github.io/TugasBesarKriptografi/)** · [Jalankan di lokal](#menjalankan-di-lokal) · [Lihat hasil pengujian](#pengujian)
+
+[![Deploy GitHub Pages](https://github.com/zann06/TugasBesarKriptografi/actions/workflows/pages.yml/badge.svg)](https://github.com/zann06/TugasBesarKriptografi/actions/workflows/pages.yml)
 
 </div>
 
----
+<p align="center">
+  <img src="docs/01-halaman-awal.png" alt="Halaman Lab Kriptografi dengan tab Pengirim, Penerima, dan Pembanding" width="780">
+</p>
 
-Aplikasi web untuk mengenkripsi pesan teks dengan Blowfish yang dimodifikasi, lalu menyembunyikan ciphertext ke dalam citra digital menggunakan steganografi LSB dengan urutan piksel acak yang diturunkan dari kunci rahasia.
+## Panduan demo
 
-**[Buka demo GitHub Pages](https://zann06.github.io/TugasBesarKriptografi/).** Demo memuat Pyodide saat pertama kali memproses formulir. Pesan, kunci, dan citra diproses di browser.
+Demo publik menjalankan Python lewat Pyodide. Proses pertama mengunduh runtime dan dependensi. Pesan, kunci, dan citra diproses langsung di browser.
 
-Versi Flask bisa dijalankan di komputer sendiri melalui `http://127.0.0.1:5000`.
+1. **Pengirim.** Tulis pesan, masukkan kunci sepanjang 1–56 byte UTF-8, lalu pilih citra penampung PNG atau BMP. Klik **Enkripsi & sisipkan pesan**. Hasil untuk kedua varian tersedia di panel yang sama. Pilih **Modified Blowfish** atau **Blowfish Standar** untuk melihat ciphertext, metrik, dan mengunduh citra stego sebagai PNG.
+2. **Penerima.** Unggah PNG hasil tadi, masukkan kunci yang sama, lalu klik **Ekstrak & dekripsi pesan**. Aplikasi mencoba kedua varian secara otomatis dan menampilkan pesan serta varian yang terdeteksi.
+3. **Pembanding.** Dari hasil enkripsi, klik **Bandingkan dengan citra asli** untuk membandingkan citra penampung dengan varian stego yang aktif. Di tab **Pembanding**, dua citra berdimensi sama juga bisa dipilih secara manual. Peta selisih menandai piksel yang berubah dengan warna merah.
 
----
+Gunakan berkas stego hasil unduhan saat dekripsi. Saat membagikannya, kirim sebagai file atau dokumen agar kompresi gambar seperti JPEG tidak mengubah bit yang membawa pesan.
 
-## Daftar Isi
+<details>
+<summary>Galeri pengirim dan penerima</summary>
 
-- [Fitur](#fitur)
-- [Pratinjau Aplikasi](#pratinjau-aplikasi)
-- [Kebutuhan Sistem](#kebutuhan-sistem)
-- [Cara Menjalankan di Lokal](#cara-menjalankan-di-lokal)
-- [Panduan Pemakaian (dengan Screenshot)](#panduan-pemakaian-dengan-screenshot)
-  - [1. Tab Pengirim — Enkripsi & Sisip Pesan](#1-tab-pengirim--enkripsi--sisip-pesan)
-  - [2. Varian Blowfish Standar](#2-varian-blowfish-standar)
-  - [3. Tabel Evaluasi Algoritma](#3-tabel-evaluasi-algoritma)
-  - [4. Tab Pembanding — Cover vs Stego](#4-tab-pembanding--cover-vs-stego)
-  - [5. Tab Penerima — Ekstraksi & Dekripsi](#5-tab-penerima--ekstraksi--dekripsi)
-- [Memahami Metrik](#memahami-metrik)
-- [Struktur Proyek](#struktur-proyek)
-- [Metode](#metode)
-- [Pengujian Otomatis](#pengujian-otomatis)
-- [Catatan Penggunaan](#catatan-penggunaan)
-- [Troubleshooting](#troubleshooting)
-- [Deploy Online (opsional)](#deploy-online-opsional)
-- [Lisensi](#lisensi)
+| Form pengirim | Hasil Modified Blowfish |
+| --- | --- |
+| ![Form pengirim yang sudah terisi](docs/02-form-terisi.png) | ![Hasil enkripsi dan penyisipan Modified Blowfish](docs/03-hasil-enkripsi.png) |
 
----
+| Hasil Blowfish Standar | Hasil dekripsi |
+| --- | --- |
+| ![Hasil enkripsi dan penyisipan Blowfish Standar](docs/04-varian-standar.png) | ![Pesan yang berhasil dipulihkan](docs/07-hasil-dekripsi.png) |
 
-## Fitur
+</details>
 
-- **Enkripsi dua varian** — Modified Blowfish (ROTL32 dinamis pada fungsi F) dan Blowfish Standar, keduanya bisa langsung disisipkan ke citra.
-- **Steganografi Key-Based Random LSB** — posisi bit disebar pseudo-acak menggunakan seed dari `SHA-256(secret_key)`, bukan LSB berurutan.
-- **Dekripsi auto-deteksi** — penerima tidak perlu tahu algoritma yang dipakai; sistem mencoba kedua varian secara otomatis.
-- **Pembanding citra** — membandingkan citra asli (cover) dengan citra stego: pratinjau berdampingan, peta selisih, MSE, PSNR, dan jumlah piksel yang berubah.
-- **Evaluasi algoritma** — tabel perbandingan avalanche effect, waktu enkripsi, MSE, dan PSNR antara Blowfish Standar dan Modified Blowfish.
-- **Antarmuka modern** — satu halaman dengan tiga tab, pratinjau citra langsung, dan unduhan stego sekali klik.
+<details>
+<summary>Galeri evaluasi dan pembanding citra</summary>
 
----
+![Tabel evaluasi kedua varian Blowfish](docs/05-tabel-evaluasi.png)
 
-## Pratinjau Aplikasi
+| Cover, stego, dan peta selisih | Peta selisih diperbesar 8× |
+| --- | --- |
+| ![Tab Pembanding dengan metrik perubahan citra](docs/06-pembanding.png) | ![Piksel yang berubah ditandai merah](docs/09-zoom-peta-selisih.png) |
 
-| Halaman awal | Form terisi |
-|---|---|
-| ![Halaman awal](docs/01-halaman-awal.png) | ![Form terisi](docs/02-form-terisi.png) |
+Pada contoh di atas, penyisipan mengubah 179 dari 540.000 piksel (0,0331%) dan menghasilkan PSNR 87,70 dB.
 
-| Hasil Modified Blowfish | Hasil Blowfish Standar |
-|---|---|
-| ![Hasil enkripsi](docs/03-hasil-enkripsi.png) | ![Varian standar](docs/04-varian-standar.png) |
+</details>
 
----
+## Menjalankan di lokal
 
-## Kebutuhan Sistem
+Siapkan Git dan Python 3.9 atau lebih baru. Python 3.12 digunakan untuk pengujian proyek ini. Dependensi lokal mencakup Flask untuk aplikasi web, Pillow untuk pemrosesan citra, dan NumPy untuk operasi piksel.
 
-| Kebutuhan | Versi |
-|---|---|
-| Python | 3.9 atau lebih baru (diuji di 3.10 & 3.11) |
-| pip | terbaru |
-| RAM | minimal ~200 MB kosong |
-| Browser | Chrome, Edge, Firefox, atau Safari versi terbaru |
-
-Dependensi Python (sudah tercantum di `requirements.txt`):
-
-| Paket | Fungsi |
-|---|---|
-| `flask` | Web server & routing API |
-| `pillow` | Membaca/menulis citra PNG & BMP |
-| `numpy` | Operasi array piksel untuk LSB dan metrik |
-
----
-
-## Cara Menjalankan di Lokal
-
-### 1. Buka terminal di folder proyek
+### Windows (PowerShell)
 
 ```powershell
-cd C:\project\TugasBesar_Kriptografi\TugasBesar_Kriptografi
-```
-
-### 2. (Disarankan) Buat virtual environment
-
-Virtual environment membuat dependensi proyek tidak bercampur dengan Python global.
-
-```powershell
+git clone https://github.com/zann06/TugasBesarKriptografi.git
+cd TugasBesarKriptografi
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe app.py
 ```
 
-> Jika PowerShell menolak dengan pesan *"running scripts is disabled"*, jalankan sekali:
-> `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
->
-> Pengguna macOS/Linux: `python3 -m venv .venv` lalu `source .venv/bin/activate`
+### macOS dan Linux
 
-### 3. Install dependensi
-
-```powershell
-pip install -r requirements.txt
+```bash
+git clone https://github.com/zann06/TugasBesarKriptografi.git
+cd TugasBesarKriptografi
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python app.py
 ```
 
-### 4. Jalankan aplikasi
-
-```powershell
-python app.py
-```
-
-Keluaran yang benar akan terlihat seperti ini:
-
-```
-Server berjalan di http://127.0.0.1:5000
- * Serving Flask app 'app'
- * Debug mode: on
- * Running on http://127.0.0.1:5000
-```
-
-### 5. Buka di browser
-
-Buka **http://127.0.0.1:5000**
-
-Halaman awal akan tampil seperti ini:
-
-![Halaman awal aplikasi](docs/01-halaman-awal.png)
-
-### 6. Menghentikan server
-
-Kembali ke terminal, lalu tekan **`Ctrl` + `C`**.
-
-> **Catatan:** `app.py` memakai `debug=True`, jadi setiap kali kamu menyimpan perubahan kode,
-> server restart otomatis. Mode ini **hanya untuk pengembangan lokal** — jangan dipakai
-> untuk server yang bisa diakses publik.
-
----
-
-## Panduan Pemakaian (dengan Screenshot)
-
-Skenario contoh di bawah memakai data berikut:
-
-| Isian | Nilai |
-|---|---|
-| Pesan | `Rahasia negara ada di balik piksel ini.` |
-| Kunci rahasia | `KunciRahasiaITERA2026` |
-| Citra cover | foto pemandangan 900×600 px (PNG) |
-| Algoritma | Modified Blowfish |
-
-### 1. Tab Pengirim — Enkripsi & Sisip Pesan
-
-Buka tab **Pengirim**. Isi keempat kolom:
-
-1. **Pesan rahasia** — teks yang ingin disembunyikan.
-2. **Kunci rahasia** — 1–56 byte (8–448 bit). Ingat baik-baik; kunci yang hilang berarti pesan tidak bisa dipulihkan.
-3. **Algoritma** — pilih **Modified Blowfish** atau **Blowfish Standar**.
-4. **Citra penampung (cover)** — seret file PNG/BMP ke kotak bergaris putus-putus, atau klik untuk memilih file.
-
-![Form pengirim yang sudah terisi](docs/02-form-terisi.png)
-
-Klik **Enkripsi & sisipkan pesan**. Setelah selesai, muncul dua panel:
-
-- **Kiri** — pratinjau citra stego + tombol **Unduh citra stego**.
-- **Kanan** — ciphertext heksadesimal, ringkasan metrik (PSNR, MSE, piksel berubah), dan tabel evaluasi.
-
-![Hasil enkripsi dan penyisipan](docs/03-hasil-enkripsi.png)
-
-> Perhatikan angka **PSNR 87,70 dB** dan **piksel berubah 179 dari 540.000 (0,0331 %)**.
-> Artinya mata manusia tidak akan bisa membedakan citra stego dari citra aslinya.
-
-### 2. Varian Blowfish Standar
-
-Tombol sakelar **Modified Blowfish / Blowfish Standar** di panel hasil memungkinkan kamu
-membandingkan kedua varian pada pesan dan cover yang sama, **tanpa perlu mengunggah ulang**.
-Keduanya sama-sama menghasilkan citra stego yang bisa diunduh dan didekripsi.
-
-![Varian Blowfish Standar](docs/04-varian-standar.png)
-
-### 3. Tabel Evaluasi Algoritma
-
-Di bawah panel hasil terdapat tabel yang membandingkan kedua algoritma secara berdampingan:
-
-![Tabel evaluasi algoritma](docs/05-tabel-evaluasi.png)
-
-Kolom yang dibandingkan: waktu enkripsi + penyisipan, MSE, PSNR, jumlah bit berubah,
-**avalanche effect**, dan waktu penyiapan kunci.
-
-Pada contoh di atas, Blowfish Standar menghasilkan avalanche effect **51,56 %** (33 dari 64 bit)
-dan Modified Blowfish **48,44 %** (31 dari 64 bit). Keduanya mendekati nilai ideal **50 %**.
-
-> **Catatan metodologi:** pengukuran dilakukan dengan membalik 1 bit pada blok plaintext
-> pertama lalu membandingkan 64 bit ciphertext yang dihasilkan — yaitu **satu percobaan**.
-> Selisih 2 bit di antara kedua varian karena itu masih berada dalam rentang variasi
-> statistik, bukan bukti bahwa salah satu varian lebih lemah. Untuk kesimpulan yang lebih
-> kuat, pengukuran perlu diulang pada banyak blok dan dirata-ratakan (lihat bagian
-> [Pengujian Otomatis](#pengujian-otomatis)).
-
-### 4. Tab Pembanding — Cover vs Stego
-
-Tab **Pembanding** dipakai untuk membuktikan secara visual bahwa citra stego hampir identik
-dengan aslinya. Unggah citra cover dan citra stego, atau klik tombol
-**Bandingkan dengan citra asli** di panel hasil tab Pengirim untuk mengisinya otomatis,
-lalu klik **Bandingkan citra**.
-
-![Tab pembanding](docs/06-pembanding.png)
-
-Hasilnya berisi:
-
-- **Pratinjau berdampingan** — cover dan stego ditampilkan bersebelahan.
-- **Peta selisih** — piksel yang berubah ditandai merah di atas latar gelap.
-- **Metrik** — MSE, PSNR, jumlah piksel berubah, dan persentase perubahan.
-
-Karena perubahan hanya ~0,03 % dari total piksel, peta selisih tampak hampir seragam.
-Supaya terlihat, berikut perbesaran 8× pada area yang paling banyak berubah:
-
-![Zoom peta selisih](docs/09-zoom-peta-selisih.png)
-
-Kotak-kotak merah adalah piksel yang bit LSB-nya berubah karena dipakai menyimpan payload.
-
-### 5. Tab Penerima — Ekstraksi & Dekripsi
-
-Pindah ke tab **Penerima**. Unggah **citra stego** dan masukkan **kunci yang sama persis**
-seperti saat enkripsi, lalu klik **Ekstrak & dekripsi pesan**.
-
-![Hasil dekripsi](docs/07-hasil-dekripsi.png)
-
-Aplikasi akan:
-
-1. Membaca 32 bit header untuk mengetahui panjang ciphertext.
-2. Mengambil ciphertext dari posisi LSB acak yang sama (seed diturunkan dari kunci).
-3. Mencoba dekripsi dengan **Modified Blowfish** dan **Blowfish Standar** secara otomatis.
-4. Menampilkan pesan asli beserta label algoritma yang terdeteksi.
-
-Jika kunci salah, aplikasi menolak dengan pesan
-*"Pesan tidak ditemukan atau kunci rahasia salah."* — validasi PKCS#7 padding yang gagal
-membuat hasil dekripsi tidak lolos pemeriksaan.
-
----
-
-## Memahami Metrik
-
-| Metrik | Arti | Nilai Bagus |
-|---|---|---|
-| **MSE** (Mean Squared Error) | Rata-rata kuadrat selisih nilai piksel antara cover dan stego. | Mendekati 0 |
-| **PSNR** (Peak Signal-to-Noise Ratio) | Rasio kualitas sinyal terhadap noise, dalam dB. | **> 40 dB** = perbedaan tidak terlihat mata |
-| **Piksel berubah** | Jumlah piksel yang sedikitnya satu kanal RGB-nya berubah. | Sangat kecil dibanding total piksel |
-| **Avalanche effect** | Persentase bit ciphertext yang berubah ketika 1 bit plaintext/kunci diubah. | Ideal **50 %** |
-| **Waktu proses** | Durasi enkripsi + penyisipan. | Semakin cepat semakin baik |
-
-Hubungan MSE dan PSNR:
-
-```
-PSNR = 10 × log10(255² / MSE)   [dB]
-```
-
-Pada dokumentasi ini: MSE `0,00011` → PSNR `87,70 dB`, artinya kualitas citra stego
-secara praktis tidak berkurang.
-
----
-
-## Struktur Proyek
-
-```
-TugasBesar_Kriptografi/
-├── app.py                  # Aplikasi web Flask: routing halaman & API
-├── modified_blowfish.py    # Implementasi Blowfish Standar & Modified (ROTL32 dinamis)
-├── random_lsb.py           # Steganografi Key-Based Random LSB (sisip & ekstrak)
-├── metrics.py              # MSE, PSNR, avalanche effect, pembanding citra
-├── test_evaluation.py      # Skrip pengujian otomatis (CLI)
-├── requirements.txt        # Dependensi Python untuk lokal
-├── templates/
-│   └── index.html          # Struktur halaman: 3 tab (Pengirim/Penerima/Pembanding)
-├── static/
-│   ├── crypto.css          # Gaya antarmuka
-│   ├── crypto.js           # Logika UI: unggah, panggil API, render hasil
-│   ├── crypto-chip.webp    # Gambar hero
-│   └── space-grotesk.woff2 # Font (SIL OFL)
-├── docs/                   # Screenshot dokumentasi (dipakai README ini)
-├── Dockerfile              # Opsional: image untuk deploy
-├── requirements-space.txt  # Opsional: dependensi versi deploy
-└── DEPLOY-HF.md            # Opsional: panduan deploy ke Hugging Face Spaces
-```
-
-Endpoint API yang dipakai antarmuka:
-
-| Endpoint | Method | Fungsi |
-|---|---|---|
-| `/` | GET | Halaman utama |
-| `/api/encode` | POST | Enkripsi pesan + sisip ke citra, kembalikan stego & metrik |
-| `/api/decode` | POST | Ekstrak + dekripsi (auto-deteksi algoritma) |
-| `/api/compare` | POST | Hitung MSE/PSNR + peta selisih cover vs stego |
-
----
+Buka [http://127.0.0.1:5000](http://127.0.0.1:5000). Untuk menghentikan Flask, tekan **Ctrl+C** di terminal.
 
 ## Metode
 
-### 1. Modified Blowfish
-
-Blowfish standar mengenkripsi blok 64-bit melalui 16 putaran Feistel dengan fungsi F:
-
+```mermaid
+flowchart LR
+    A["Pesan UTF-8"] --> B["Padding PKCS#7"]
+    B --> C["Blowfish Standar atau Modified"]
+    C --> D["Header panjang + ciphertext"]
+    D --> E["Penyisipan Key-Based Random LSB"]
+    F["Citra penampung"] --> E
+    E --> G["Citra stego PNG"]
 ```
-F(x) = ((S1[a] + S2[b]) mod 2^32 XOR S3[c]) + S4[d] mod 2^32
-```
 
-Modifikasi yang diterapkan adalah **penambahan Circular Left Shift (ROTL32) dinamis** pada keluaran fungsi F:
+### Blowfish Standar dan Modified
 
-```
+Kedua varian memproses blok 64-bit melalui jaringan Feistel 16 putaran. Padding PKCS#7 membuat panjang pesan menjadi kelipatan 8 byte. Varian Modified menambahkan rotasi kiri pada keluaran fungsi `F`. Besarnya rotasi berasal dari lima bit terendah subkunci putaran `P[i]`.
+
+```text
+F(x)        = ((((S1[a] + S2[b]) mod 2^32) XOR S3[c]) + S4[d]) mod 2^32
 F'(x, P[i]) = ROTL32(F(x), P[i] mod 32)
 ```
 
-Jumlah rotasi ditentukan oleh 5 bit LSB sub-kunci `P[i]`, sehingga setiap putaran memiliki
-pergeseran bit yang berbeda. Tujuannya adalah menambah sifat non-linear dan **memperkuat
-avalanche effect**, yaitu perubahan satu bit pada plaintext atau kunci yang menyebar ke
-banyak bit ciphertext.
+### Key-Based Random LSB
 
-> Klaim di atas adalah **rancangan** modifikasi. Pada pengujian yang disertakan di repo ini,
-> avalanche effect kedua varian sama-sama mendekati 50 % dan selisihnya masih dalam variasi
-> statistik — lihat catatan metodologi pada [Tabel Evaluasi Algoritma](#3-tabel-evaluasi-algoritma).
+SHA-256 dari kunci rahasia menghasilkan seed untuk pengacakan Fisher–Yates parsial. Urutan indeks kanal RGB yang dihasilkan menentukan lokasi penyisipan satu bit per kanal. Payload terdiri dari header 32-bit yang menyimpan panjang ciphertext, diikuti ciphertext itu sendiri.
 
-### 2. Key-Based Random LSB
+Dengan kunci yang sama, penerima dapat mengulang urutan indeks untuk membaca header dan mengekstrak ciphertext. Aplikasi memeriksa panjang payload, padding PKCS#7, dan hasil dekode UTF-8 saat mencoba memulihkan pesan.
 
-Alih-alih menyisipkan bit secara berurutan dari piksel pertama (yang mudah dideteksi dengan
-analisis statistik), posisi penyisipan dipilih acak:
+Batas kapasitas ciphertext adalah `floor(lebar × tinggi × 3 / 8) − 4` byte sebelum pembulatan ke ukuran blok. Citra 800 × 600 piksel menyediakan ruang untuk sekitar 180 kB ciphertext. Ruang untuk pesan asli juga dipengaruhi oleh padding.
 
-1. `seed = SHA-256(secret_key)` sebagai bilangan 256-bit.
-2. PRNG ber-seed tersebut menjalankan **Fisher-Yates parsial** untuk membangkitkan indeks sub-piksel RGB yang unik.
-3. Setiap bit payload disisipkan ke bit LSB sub-piksel pada indeks tersebut.
-4. Skema ini **prefix-invariant**: untuk mengekstrak 32 bit header maupun seluruh payload, urutan indeks yang dihasilkan selalu konsisten.
+## Metrik evaluasi
 
-Payload yang disisipkan terdiri dari **header 32-bit** (panjang ciphertext) diikuti ciphertext hasil enkripsi.
+| Metrik | Yang diukur |
+| --- | --- |
+| **MSE** | Rata-rata kuadrat selisih nilai kanal RGB antara citra penampung dan stego. Nilai 0 berarti keduanya identik pada kanal RGB. |
+| **PSNR** | Rasio dalam desibel, dihitung dengan `10 × log10(255² / MSE)`. Nilai yang lebih tinggi menunjukkan selisih piksel yang lebih kecil. |
+| **Piksel berubah** | Jumlah dan proporsi piksel dengan sedikitnya satu kanal RGB berubah. |
+| **Avalanche effect** | Persentase bit ciphertext yang berubah ketika satu bit masukan diubah. Tolok ukur rata-ratanya mendekati 50%. |
+| **Waktu proses** | Durasi penyiapan kunci dan enkripsi, serta durasi keseluruhan hingga penyisipan ke citra. |
 
-### 3. Padding
+Tabel di aplikasi mengukur avalanche effect dengan membalik satu bit pada blok pertama pesan dan membandingkan dua blok ciphertext 64-bit. Skrip pengujian lengkap mengulang pengukuran untuk 64 posisi bit. Hasilnya menggambarkan difusi pada sampel uji.
 
-Plaintext diberi **PKCS#7 padding** agar panjangnya kelipatan 8 byte (ukuran blok Blowfish).
-Saat dekripsi, padding divalidasi sehingga kunci yang salah akan terdeteksi dan ditolak.
+## Pengujian
 
----
+Jalankan dari folder repo dengan interpreter virtual environment yang digunakan saat instalasi.
 
-## Pengujian Otomatis
+**Windows (PowerShell)**
 
-Selain lewat browser, seluruh mesin kripto & steganografi bisa diuji dari terminal:
+```powershell
+.\.venv\Scripts\python.exe test_evaluation.py
+.\.venv\Scripts\python.exe test_lengkap.py
+```
+
+**macOS dan Linux**
 
 ```bash
-python test_evaluation.py
+.venv/bin/python test_evaluation.py
+.venv/bin/python test_lengkap.py
 ```
 
-Skrip ini menguji:
+| Skrip | Cakupan |
+| --- | --- |
+| [`test_evaluation.py`](test_evaluation.py) | Uji alur enkripsi, penyisipan, ekstraksi, dan dekripsi untuk beberapa panjang pesan, disertai metrik dan uji kunci salah. |
+| [`test_lengkap.py`](test_lengkap.py) | Uji kedua varian untuk variasi kunci, teks UTF-8, format dan ukuran citra, kapasitas, avalanche effect, serta penolakan kunci salah. |
 
-1. Fungsionalitas enkripsi–dekripsi dan penyisipan–ekstraksi pada berbagai panjang pesan.
-2. Perbandingan avalanche effect dan kecepatan antara Blowfish Standar dan Modified Blowfish.
-3. Kualitas citra steganografi (MSE & PSNR).
-4. Negative test: memastikan kunci yang salah ditolak.
+Pada pengujian dengan Python 3.12, **31 dari 31 pemeriksaan lulus**. Rata-rata avalanche effect dari 64 perubahan satu bit pada plaintext adalah **49,05%** untuk Blowfish Standar dan **50,24%** untuk Modified Blowfish.
 
-Contoh keluaran:
+## Struktur proyek
 
-```
-Panjang Teks   | Status   | AE Std   | AE Mod   | MSE        | PSNR (dB)  | Waktu (ms)
-----------------------------------------------------------------------------------------
-5              | VALID    |  39.06% |  51.56% | 0.000224   | 84.63      | 31.16
-49             | VALID    |  42.19% |  45.31% | 0.001088   | 77.76      | 42.41
-139            | VALID    |  46.88% |  62.50% | 0.002945   | 73.44      | 24.93
-500            | VALID    |  50.00% |  50.00% | 0.010340   | 67.99      | 45.74
-----------------------------------------------------------------------------------------
-Uji Kunci Salah: BERHASIL DITOLAK -> (Pesan tidak ditemukan atau kunci rahasia salah.)
-```
+Flask lokal melayani API web. Demo GitHub Pages menjalankan operasi Python yang sama melalui **Pyodide** di Web Worker.
 
----
+| Komponen | Peran |
+| --- | --- |
+| [`app.py`](app.py) | Halaman utama Flask dan endpoint `POST /api/encode`, `POST /api/decode`, serta `POST /api/compare`. |
+| [`crypto_operations.py`](crypto_operations.py) | Alur enkripsi, dekripsi, dan pembanding yang dipakai oleh kedua cara menjalankan aplikasi. |
+| [`modified_blowfish.py`](modified_blowfish.py), [`random_lsb.py`](random_lsb.py), [`metrics.py`](metrics.py) | Implementasi algoritma dan metrik evaluasi. |
+| [`templates/`](templates/), [`static/`](static/) | Antarmuka dan aset bersama. |
+| [`pages/`](pages/), [workflow GitHub Pages](.github/workflows/pages.yml) | Web Worker dan build demo statis. GitHub Actions menerbitkan hasilnya saat ada push ke `main`. |
+| [`docs/`](docs/) | Tangkapan layar aplikasi dan hasil contoh. |
 
-## Catatan Penggunaan
+Konfigurasi Docker untuk Flask tersedia di [`Dockerfile`](Dockerfile). Panduan instalasi untuk Hugging Face tersedia di [`DEPLOY-HF.md`](DEPLOY-HF.md).
 
-- **Format citra wajib PNG atau BMP.** Kompresi JPEG bersifat lossy dan merusak bit LSB, sehingga pesan tidak dapat dipulihkan.
-- **Kapasitas citra** = `lebar × tinggi × 3` bit, dikurangi 32 bit untuk header. Citra 800×600 px menampung sekitar 179 KB data.
-- **Kunci rahasia** 1–56 byte UTF-8 (8–448 bit), sesuai spesifikasi Blowfish.
-- **Jangan kirim citra stego lewat aplikasi chat** yang mengompres gambar (WhatsApp, Telegram, dll.) — kompresinya merusak LSB. Kirim sebagai **file/dokumen**, bukan sebagai foto.
-- **Kunci tidak disimpan di mana pun.** Kalau kunci hilang, pesan tidak bisa dipulihkan.
+## Pemecahan masalah
 
----
+| Gejala | Langkah |
+| --- | --- |
+| Demo berhenti saat memuat mesin Python | Pastikan koneksi internet aktif, lalu muat ulang halaman dan coba kembali. |
+| Citra tidak cukup untuk menyisipkan pesan | Gunakan PNG atau BMP dengan dimensi lebih besar atau pendekkan pesan. |
+| Pesan gagal dipulihkan | Periksa kunci hingga huruf besar dan kecilnya, lalu gunakan berkas stego asli yang belum dikonversi atau dikompresi. |
+| `ModuleNotFoundError` saat menjalankan Flask | Instal kembali `requirements.txt` dengan interpreter `.venv` yang digunakan untuk menjalankan aplikasi. |
+| Port `5000` sudah digunakan | Hentikan proses yang memakai port itu atau jalankan `python -m flask --app app run --port 5001` melalui interpreter virtual environment. |
 
-## Troubleshooting
+## Lisensi dan atribusi
 
-| Masalah | Penyebab & solusi |
-|---|---|
-| `python: command not found` | Python belum terpasang atau belum masuk PATH. Install dari [python.org](https://www.python.org/downloads/) dan centang *"Add Python to PATH"*. |
-| `ModuleNotFoundError: No module named 'flask'` | Dependensi belum terinstall, atau virtual environment belum aktif. Jalankan `pip install -r requirements.txt`. |
-| `Address already in use` / port 5000 dipakai | Server lain masih jalan. Tutup dengan `Ctrl+C` di terminalnya, atau ubah `port=5000` di `app.py` menjadi `port=5001`. |
-| Halaman terbuka tapi tombol tidak merespons | Hard refresh: `Ctrl` + `Shift` + `R`. Cache JS lama biasanya penyebabnya. |
-| `Pesan tidak ditemukan atau kunci rahasia salah` | Kunci berbeda, atau citra stego sudah mengalami kompresi/konversi. Pastikan file asli (PNG/BMP) dan kunci sama persis. |
-| Enkripsi terasa lambat | Blowfish key expansion memang berat CPU. Untuk citra besar (>2000 px) wajar butuh beberapa detik. |
-| PowerShell menolak aktivasi venv | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, lalu aktivasi ulang. |
-
----
-
-## Deploy Online (opsional)
-
-Demo browser diterbitkan ke GitHub Pages oleh GitHub Actions setiap ada perubahan di `main`.
-
-Versi Flask juga bisa dijalankan di **Hugging Face Spaces** dengan tampilan yang sama
-(file `Dockerfile` dan `requirements-space.txt` sudah disiapkan).
-
-Panduan langkah demi langkah: [`DEPLOY-HF.md`](DEPLOY-HF.md)
-
----
-
-## Lisensi
-
-Proyek akademik untuk Tugas Besar mata kuliah Kriptografi.
-Font *Space Grotesk* digunakan di bawah SIL Open Font License (lihat `static/space-grotesk-OFL.txt`).
+Proyek ini dikembangkan untuk Tugas Besar mata kuliah Kriptografi. Font Space Grotesk menggunakan [SIL Open Font License](static/space-grotesk-OFL.txt).
